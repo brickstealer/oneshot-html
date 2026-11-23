@@ -1,0 +1,3163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
+<title>GIT//OPS — Процедурный Git-симулятор</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #131a26;
+    --panel-2: #1a2333;
+    --border: #263248;
+    --text: #e6edf3;
+    --muted: #8b9bb4;
+    --cyan: #58a6ff;
+    --green: #3fb950;
+    --amber: #e3b341;
+    --red: #f85149;
+    --purple: #bc8cff;
+    --pink: #f778ba;
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    overflow: hidden;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    height: 100dvh;
+    max-width: 720px;
+    margin: 0 auto;
+    background: var(--bg);
+    border-left: 1px solid #172030;
+    border-right: 1px solid #172030;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    gap: 8px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.5px;
+    color: var(--cyan);
+    white-space: nowrap;
+  }
+
+  .logo span { color: var(--green); }
+
+  .rank-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: rgba(188, 140, 255, 0.14);
+    color: var(--purple);
+    border: 1px solid rgba(188, 140, 255, 0.3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .stats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .stat-badge {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+  }
+
+  .stat-badge.stars { color: var(--amber); }
+  .stat-badge.streak { color: var(--green); }
+
+  .icon-btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); color: var(--text); }
+
+  /* Tier bar */
+  .tier-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    background: #0f1520;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 0;
+  }
+  .tier-bar::-webkit-scrollbar { display: none; }
+
+  .tier-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: 0.15s;
+  }
+  .tier-btn.active {
+    background: rgba(88, 166, 255, 0.16);
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+  .tier-btn.auto.active {
+    background: rgba(63, 185, 80, 0.16);
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  /* Graph Panel */
+  .graph-panel {
+    background: radial-gradient(circle at 50% 0%, #141e30 0%, #0d131f 100%);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .graph-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 10px 2px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .graph-topbar .left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .status-pill {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .status-pill.dirty { color: var(--amber); border-color: rgba(227, 179, 65, 0.4); }
+  .status-pill.staged { color: var(--green); border-color: rgba(63, 185, 80, 0.4); }
+  .status-pill.conflict { color: var(--red); border-color: rgba(248, 81, 73, 0.6); background: rgba(248, 81, 73, 0.14); animation: pulse 1.2s infinite; }
+  .status-pill.stash { color: var(--purple); border-color: rgba(188, 140, 255, 0.4); }
+  .status-pill.clean { color: var(--green); opacity: 0.8; }
+
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+  .graph-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    height: 132px;
+    transition: height 0.2s ease;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .graph-panel.collapsed .graph-scroll { height: 0; }
+
+  #dagSvg {
+    display: block;
+    min-width: 100%;
+    height: 132px;
+  }
+
+  /* Mission Card */
+  .mission-card {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 12px;
+    flex-shrink: 0;
+  }
+
+  .mission-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .mission-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .tier-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(88, 166, 255, 0.15);
+    color: var(--cyan);
+    flex-shrink: 0;
+  }
+
+  .mission-title {
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mission-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .mini-btn {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .mini-btn:active { transform: scale(0.95); }
+  .mini-btn.hint { color: var(--amber); border-color: rgba(227,179,65,0.35); }
+  .mini-btn.reroll { color: var(--cyan); border-color: rgba(88,166,255,0.35); }
+
+  .mission-body { transition: max-height 0.2s; overflow: hidden; }
+  .mission-card.collapsed .mission-body { display: none; }
+
+  .mission-desc {
+    font-size: 12px;
+    line-height: 1.42;
+    color: #c5d1e0;
+    margin: 0 0 6px;
+  }
+  .mission-desc code {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: rgba(88,166,255,0.12);
+    color: var(--cyan);
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+
+  .checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .check-item.done { color: var(--green); }
+  .check-dot {
+    font-family: var(--mono);
+    font-weight: 800;
+    width: 14px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .mission-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px dashed #222e42;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+
+  /* Terminal */
+  .terminal {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.45;
+    background: #090d14;
+    min-height: 80px;
+  }
+
+  .log-line {
+    margin-bottom: 4px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .log-cmd { color: var(--text); font-weight: 700; margin-top: 6px; }
+  .log-cmd .prompt { color: var(--green); }
+  .log-cmd .branch { color: var(--cyan); }
+  .log-ok { color: var(--green); }
+  .log-err { color: var(--red); }
+  .log-warn { color: var(--amber); }
+  .log-info { color: #b8c7dc; }
+  .log-dim { color: var(--muted); }
+  .log-hint {
+    background: rgba(227, 179, 65, 0.1);
+    border-left: 3px solid var(--amber);
+    padding: 5px 8px;
+    border-radius: 0 6px 6px 0;
+    color: #f2cc60;
+    margin: 5px 0;
+  }
+
+  /* Quick Chips */
+  .chips-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 0;
+  }
+  .chips-bar::-webkit-scrollbar { display: none; }
+
+  .chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 5px 9px;
+    border-radius: 7px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+  }
+  .chip:active { background: #26354d; transform: scale(0.96); }
+  .chip.ctx-branch { color: var(--cyan); border-color: rgba(88,166,255,0.35); }
+  .chip.ctx-file { color: var(--amber); border-color: rgba(227,179,65,0.35); }
+  .chip.ctx-hash { color: var(--purple); border-color: rgba(188,140,255,0.35); }
+  .chip.ctx-cmd { color: var(--green); border-color: rgba(63,185,80,0.3); }
+
+  /* Input Bar */
+  .input-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    padding-bottom: max(7px, env(safe-area-inset-bottom));
+    background: #0d121c;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .prompt-sign {
+    font-family: var(--mono);
+    font-weight: 800;
+    color: var(--green);
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  #cmdInput {
+    flex: 1;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    padding: 8px 10px;
+    outline: none;
+    min-width: 0;
+  }
+  #cmdInput:focus { border-color: var(--cyan); }
+
+  .hist-btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    width: 32px;
+    height: 36px;
+    font-size: 13px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .run-btn {
+    background: linear-gradient(135deg, #238636, #2ea043);
+    border: none;
+    color: #fff;
+    font-weight: 800;
+    font-size: 14px;
+    border-radius: 9px;
+    height: 36px;
+    padding: 0 13px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .run-btn:active { transform: scale(0.95); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: rgba(26, 35, 51, 0.96);
+    border: 1px solid var(--cyan);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    padding: 6px 12px;
+    border-radius: 99px;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.2s;
+    z-index: 50;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Victory Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 14, 0.78);
+    backdrop-filter: blur(4px);
+    display: none;
+    place-items: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: grid; }
+
+  .modal {
+    width: 100%;
+    max-width: 360px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 18px;
+    text-align: center;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.65);
+    animation: popIn 0.22s ease-out;
+  }
+  @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .modal-stars {
+    font-size: 38px;
+    letter-spacing: 6px;
+    margin: 4px 0 8px;
+  }
+  .modal-stars .on { color: var(--amber); text-shadow: 0 0 18px rgba(227,179,65,0.55); }
+  .modal-stars .off { color: #2b364a; }
+
+  .modal h2 {
+    margin: 0 0 6px;
+    font-size: 18px;
+    color: var(--green);
+  }
+
+  .modal-sub {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin: 0 0 14px;
+    line-height: 1.4;
+  }
+
+  .modal-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .m-stat {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 4px;
+  }
+  .m-stat .v { font-family: var(--mono); font-size: 15px; font-weight: 800; color: var(--text); }
+  .m-stat .l { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  .modal-btns {
+    display: flex;
+    gap: 8px;
+  }
+  .modal-btns button {
+    flex: 1;
+    padding: 11px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+  }
+  .btn-secondary { background: var(--panel-2); color: var(--text); }
+  .btn-primary {
+    background: linear-gradient(135deg, #1f6feb, #388bfd);
+    color: #fff;
+    border-color: transparent !important;
+  }
+
+  /* Help Sheet */
+  .help-body {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.5;
+    max-height: 55vh;
+    overflow-y: auto;
+    color: #c5d1e0;
+    margin-bottom: 14px;
+    background: #0b0f17;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .help-body b { color: var(--cyan); }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <div class="header">
+    <div class="brand">
+      <div class="logo">GIT<span>//</span>OPS</div>
+      <div class="rank-pill" id="rankBadge">Стажёр</div>
+    </div>
+    <div class="stats">
+      <div class="stat-badge stars" title="Всего звёзд">★ <span id="totalStars">0</span></div>
+      <div class="stat-badge streak" title="Серия побед">🔥 <span id="streakCount">0</span></div>
+      <button class="icon-btn" id="soundBtn" title="Звук">🔊</button>
+      <button class="icon-btn" id="helpBtn" title="Шпаргалка команд">?</button>
+    </div>
+  </div>
+
+  <!-- Tier Switcher -->
+  <div class="tier-bar" id="tierBar">
+    <button class="tier-btn auto active" data-tier="auto">⚡ Авто</button>
+    <button class="tier-btn" data-tier="1">T1 База</button>
+    <button class="tier-btn" data-tier="2">T2 Ветки</button>
+    <button class="tier-btn" data-tier="3">T3 Правки</button>
+    <button class="tier-btn" data-tier="4">T4 Rebase</button>
+    <button class="tier-btn" data-tier="5">T5 Конфликты</button>
+    <button class="tier-btn" data-tier="6">T6 Магия</button>
+  </div>
+
+  <!-- Commit Graph -->
+  <div class="graph-panel" id="graphPanel">
+    <div class="graph-topbar">
+      <div class="left" id="repoStatusPills"></div>
+      <button class="mini-btn" id="toggleGraphBtn" style="padding:1px 6px;font-size:10px;">Граф ▾</button>
+    </div>
+    <div class="graph-scroll" id="graphScroll">
+      <svg id="dagSvg"></svg>
+    </div>
+  </div>
+
+  <!-- Mission Card -->
+  <div class="mission-card" id="missionCard">
+    <div class="mission-head">
+      <div class="mission-title-wrap">
+        <span class="tier-tag" id="missionTierTag">T1</span>
+        <span class="mission-title" id="missionTitle">Загрузка...</span>
+      </div>
+      <div class="mission-actions">
+        <button class="mini-btn hint" id="hintBtn">💡 Подсказка</button>
+        <button class="mini-btn" id="resetBtn" title="Начать задачу заново">↺</button>
+        <button class="mini-btn reroll" id="rerollBtn" title="Сгенерировать новую">🎲</button>
+        <button class="mini-btn" id="toggleMissionBtn" title="Свернуть/развернуть">▾</button>
+      </div>
+    </div>
+    <div class="mission-body">
+      <p class="mission-desc" id="missionDesc"></p>
+      <div class="checklist" id="missionChecks"></div>
+      <div class="mission-meta">
+        <span id="parInfo">Пар: ≤ 2 ком. для ★★★</span>
+        <span id="cmdCounter">Команд: 0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Terminal -->
+  <div class="terminal" id="terminal"></div>
+
+  <!-- Quick Chips -->
+  <div class="chips-bar" id="chipsBar"></div>
+
+  <!-- Command Input -->
+  <div class="input-bar">
+    <span class="prompt-sign">$</span>
+    <input id="cmdInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="git status ..." />
+    <button class="hist-btn" id="histUpBtn" title="Предыдущая команда">↑</button>
+    <button class="run-btn" id="runBtn">▶</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Victory Modal -->
+<div class="modal-backdrop" id="victoryModal">
+  <div class="modal">
+    <div class="modal-stars" id="modalStars"></div>
+    <h2 id="modalTitle">Тикет закрыт!</h2>
+    <p class="modal-sub" id="modalSub"></p>
+    <div class="modal-grid">
+      <div class="m-stat"><div class="v" id="mStatCmds">0</div><div class="l">Команд</div></div>
+      <div class="m-stat"><div class="v" id="mStatPar">0</div><div class="l">Пар (★★★)</div></div>
+      <div class="m-stat"><div class="v" id="mStatHints">0</div><div class="l">Подсказок</div></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-secondary" id="modalReplayBtn">Ещё раз</button>
+      <button class="btn-primary" id="modalNextBtn">Дальше →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Help Modal -->
+<div class="modal-backdrop" id="helpModal">
+  <div class="modal" style="max-width:420px;">
+    <h2 style="color:var(--cyan);margin-bottom:10px;">Шпаргалка GIT//OPS</h2>
+    <div class="help-body">
+<b>Разведка (бесплатно, не тратят ходы):</b>
+git status | git log [--all] | git reflog
+git diff | git show &lt;hash&gt; | ls | cat &lt;file&gt;
+
+<b>Индекс и коммиты:</b>
+git add &lt;file | .&gt;
+git restore &lt;file&gt; | git restore --staged &lt;file&gt;
+git reset [HEAD] &lt;file&gt;
+git commit -m "msg" | -am "msg" | --amend [--no-edit]
+
+<b>Ветки и теги:</b>
+git branch [&lt;name&gt; [ref]] [-d|-D|-f]
+git checkout [-b] &lt;ref&gt; | --ours/--theirs &lt;file&gt;
+git switch [-c] &lt;branch&gt;
+git tag &lt;v1.0.0&gt; [ref]
+
+<b>Слияние, история, стэш:</b>
+git merge [--no-ff|--squash|--abort] &lt;branch&gt;
+git rebase &lt;base&gt; | --onto &lt;new&gt; &lt;old&gt; [branch]
+git cherry-pick &lt;hash...&gt;
+git revert &lt;hash&gt;
+git reset [--soft|--mixed|--hard] &lt;ref&gt;
+git stash [push|pop|apply|list|drop]
+
+<b>Удалённый сервер (origin):</b>
+git fetch | git pull [--rebase]
+git push [-f] [--tags] [origin] [branch|tag]
+
+<b>Фишки:</b>
+• Можно писать цепочки через &amp;&amp;
+• Тап по кружку коммита на графе вставляет хэш
+• Ссылки: HEAD~1, HEAD^, HEAD@{1}, origin/main
+    </div>
+    <div class="modal-btns">
+      <button class="btn-primary" id="closeHelpBtn">Погнали</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==================== UTILS & AUDIO ====================
+  const rand = (n) => Math.floor(Math.random() * n);
+  const pick = (arr) => arr[rand(arr.length)];
+  const shuffle = (arr) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = rand(i + 1);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const deepClone = (obj) => JSON.parse(JSON.stringify(obj));
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  let soundEnabled = true;
+  let audioCtx = null;
+  function playTone(freqs, dur = 0.09, type = 'triangle', vol = 0.06) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      freqs.forEach((f, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f, now + idx * (dur * 0.85));
+        gain.gain.setValueAtTime(vol, now + idx * (dur * 0.85));
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * (dur * 0.85) + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * (dur * 0.85));
+        osc.stop(now + idx * (dur * 0.85) + dur + 0.02);
+      });
+    } catch (_) {}
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+  }
+
+  // ==================== PROCEDURAL VOCABULARY ====================
+  const VOCAB = {
+    files: [
+      'auth.ts', 'api.go', 'nginx.conf', 'Dockerfile', 'billing.cs',
+      'cache.rs', 'router.py', 'schema.sql', 'worker.js', 'metrics.yaml',
+      'health.ts', 'gateway.conf', 'queue.cs', 'session.go', 'parser.rs'
+    ],
+    junkFiles: ['.env.local', 'secrets.json', 'debug.log', 'dump.sql', 'id_rsa.bak', 'creds.yaml'],
+    featSlugs: [
+      'oauth-v2', 'dark-ui', 'redis-cache', 'rate-limit', 'grpc-sync',
+      'jwt-refresh', 's3-upload', 'audit-log', 'metrics-v2', 'sse-chat',
+      'stripe-hook', 'search-idx', 'gzip-proxy'
+    ],
+    fixSlugs: [
+      'memleak', 'prod-502', 'cors-hdr', 'null-ref', 'deadlock',
+      'timeout-db', 'xss-strip', 'race-cond', 'tz-offset'
+    ],
+    initMsgs: [
+      'chore: init repo', 'chore: bootstrap service', 'init: project skeleton'
+    ],
+    normalMsgs: [
+      'feat: add health endpoint', 'refactor: clean DI container',
+      'chore: update Dockerfile', 'style: format config',
+      'feat: add structured logs', 'perf: tune connection pool',
+      'docs: update API notes', 'test: add smoke checks',
+      'chore: bump deps', 'feat: wire telemetry'
+    ],
+    wipMsgs: ['wip', 'fix typo', 'pls work', 'temp hack', 'forgot semicolon', 'final_v2_real'],
+    bugMsgs: [
+      'feat: experimental cache (BROKEN)',
+      'refactor: rewrite auth (500 on prod)',
+      'perf: drop index (kills DB)',
+      'feat: aggressive retry loop (DDoS self)'
+    ],
+    hotfixMsgs: [
+      'fix: patch critical auth bypass',
+      'fix: prevent OOM crash on null payload',
+      'fix: stop infinite redirect on prod',
+      'fix: close leaked DB connections'
+    ],
+    winLines: [
+      'Прод спасён, тимлид смахнул скупую слезу.',
+      'Чисто, как будто багов и не было.',
+      'Линус Торвальдс одобрительно кивнул из Финляндии.',
+      'Ни одного сломанного деплоя в пятницу вечером.',
+      'История коммитов ровная, хоть в рамку вешай.',
+      'Вот это хирургия, а не git push --force в main с закрытыми глазами.'
+    ]
+  };
+
+  function pickUnique(arr, count) {
+    return shuffle(arr).slice(0, count);
+  }
+
+  // ==================== MINI-GIT ENGINE ====================
+  class GitRepo {
+    constructor() {
+      this.commits = {};       // hash -> { id, parents: [], message, tree: {}, ts }
+      this.branches = {};      // name -> hash
+      this.tags = {};          // name -> hash
+      this.remotes = {};       // local tracking: branch -> hash
+      this.remoteBranches = {};// simulated server origin: branch -> hash
+      this.remoteTags = {};    // simulated server origin: tag -> hash
+      this.HEAD = { type: 'branch', ref: 'main' };
+      this.working = {};       // filename -> string
+      this.index = {};         // filename -> string
+      this.stash = [];         // [{ message, working, index }]
+      this.reflog = [];        // [{ commit, action }] (newest first)
+      this.conflicts = {};     // filename -> { ours, theirs, base }
+      this.merging = null;     // { branch, commit }
+      this.rebasing = null;    // { remaining: [], branch, onto }
+      this._seq = 1;
+      this._usedHashes = new Set();
+    }
+
+    static fromJSON(data) {
+      const r = new GitRepo();
+      Object.assign(r, deepClone(data));
+      r._usedHashes = new Set(Object.keys(r.commits));
+      return r;
+    }
+
+    toJSON() {
+      const out = { ...this };
+      delete out._usedHashes;
+      return deepClone(out);
+    }
+
+    genHash() {
+      const chars = '0123456789abcdef';
+      let h = '';
+      do {
+        h = '';
+        for (let i = 0; i < 5; i++) h += chars[rand(16)];
+      } while (this._usedHashes.has(h));
+      this._usedHashes.add(h);
+      return h;
+    }
+
+    headCommit() {
+      if (this.HEAD.type === 'branch') return this.branches[this.HEAD.ref] || null;
+      return this.HEAD.commit;
+    }
+
+    headTree() {
+      const h = this.headCommit();
+      return h && this.commits[h] ? deepClone(this.commits[h].tree) : {};
+    }
+
+    currentBranch() {
+      return this.HEAD.type === 'branch' ? this.HEAD.ref : null;
+    }
+
+    recordReflog(commit, action) {
+      if (!commit) return;
+      this.reflog.unshift({ commit, action });
+      if (this.reflog.length > 40) this.reflog.pop();
+    }
+
+    _createCommit(parents, message, tree) {
+      const id = this.genHash();
+      this.commits[id] = {
+        id,
+        parents: parents.filter(Boolean),
+        message,
+        tree: deepClone(tree),
+        ts: this._seq++
+      };
+      return id;
+    }
+
+    _setHeadCommit(hash, action) {
+      if (this.HEAD.type === 'branch') {
+        this.branches[this.HEAD.ref] = hash;
+      } else {
+        this.HEAD.commit = hash;
+      }
+      if (action) this.recordReflog(hash, action);
+    }
+
+    // Seed helper for procedural builder
+    seedInit(files, msg) {
+      const id = this._createCommit([], msg, files);
+      this.branches['main'] = id;
+      this.HEAD = { type: 'branch', ref: 'main' };
+      this.working = deepClone(files);
+      this.index = deepClone(files);
+      this.recordReflog(id, `commit (initial): ${msg}`);
+      return id;
+    }
+
+    seedCommit(changes, msg) {
+      const cur = this.headCommit();
+      const tree = this.headTree();
+      for (const [k, v] of Object.entries(changes)) {
+        if (v === null) delete tree[k];
+        else tree[k] = v;
+      }
+      const id = this._createCommit(cur ? [cur] : [], msg, tree);
+      this._setHeadCommit(id, `commit: ${msg}`);
+      this.working = deepClone(tree);
+      this.index = deepClone(tree);
+      return id;
+    }
+
+    seedBranch(name, startHash = null) {
+      this.branches[name] = startHash || this.headCommit();
+    }
+
+    seedCheckout(branchName) {
+      this.HEAD = { type: 'branch', ref: branchName };
+      const t = this.headTree();
+      this.working = deepClone(t);
+      this.index = deepClone(t);
+      this.recordReflog(this.headCommit(), `checkout: moving to ${branchName}`);
+    }
+
+    seedSyncRemote(branch = 'main') {
+      if (this.branches[branch]) {
+        this.remoteBranches[branch] = this.branches[branch];
+        this.remotes[branch] = this.branches[branch];
+      }
+    }
+
+    // Resolve refs: HEAD, HEAD~2, HEAD^, HEAD@{1}, branch, origin/branch, tag, hash prefix
+    resolveRef(spec) {
+      if (!spec) return null;
+      // Handle reflog HEAD@{N}
+      const reflogMatch = spec.match(/^HEAD@\{(\d+)\}$/);
+      if (reflogMatch) {
+        const idx = parseInt(reflogMatch[1], 10);
+        return this.reflog[idx] ? this.reflog[idx].commit : null;
+      }
+
+      // Parse ~N and ^ suffixes
+      const m = spec.match(/^([^~^]+)([~^].*)?$/);
+      if (!m) return null;
+      const base = m[1];
+      const mods = m[2] || '';
+
+      let hash = null;
+      if (base === 'HEAD' || base === '@') {
+        hash = this.headCommit();
+      } else if (this.branches[base]) {
+        hash = this.branches[base];
+      } else if (base.startsWith('origin/') && this.remotes[base.slice(7)]) {
+        hash = this.remotes[base.slice(7)];
+      } else if (this.tags[base]) {
+        hash = this.tags[base];
+      } else if (this.commits[base]) {
+        hash = base;
+      } else {
+        // prefix match
+        const matches = Object.keys(this.commits).filter(k => k.startsWith(base));
+        if (matches.length === 1) hash = matches[0];
+      }
+
+      if (!hash) return null;
+
+      // Apply modifiers
+      let i = 0;
+      while (i < mods.length) {
+        const ch = mods[i];
+        if (ch === '~') {
+          let numStr = '';
+          i++;
+          while (i < mods.length && /\d/.test(mods[i])) { numStr += mods[i]; i++; }
+          const steps = numStr ? parseInt(numStr, 10) : 1;
+          for (let s = 0; s < steps; s++) {
+            const c = this.commits[hash];
+            if (!c || !c.parents.length) return null;
+            hash = c.parents[0];
+          }
+        } else if (ch === '^') {
+          let numStr = '';
+          i++;
+          while (i < mods.length && /\d/.test(mods[i])) { numStr += mods[i]; i++; }
+          const pIdx = numStr ? parseInt(numStr, 10) - 1 : 0;
+          const c = this.commits[hash];
+          if (!c || !c.parents[pIdx]) return null;
+          hash = c.parents[pIdx];
+        } else {
+          return null;
+        }
+      }
+      return hash;
+    }
+
+    getAncestors(startHash) {
+      const visited = new Set();
+      if (!startHash) return visited;
+      const queue = [startHash];
+      while (queue.length) {
+        const cur = queue.shift();
+        if (!cur || visited.has(cur)) continue;
+        visited.add(cur);
+        const c = this.commits[cur];
+        if (c) c.parents.forEach(p => queue.push(p));
+      }
+      return visited;
+    }
+
+    isAncestor(ancestorHash, descendantHash) {
+      if (!ancestorHash || !descendantHash) return false;
+      return this.getAncestors(descendantHash).has(ancestorHash);
+    }
+
+    findLCA(h1, h2) {
+      const a1 = this.getAncestors(h1);
+      const visited = new Set();
+      const q = [h2];
+      while (q.length) {
+        const cur = q.shift();
+        if (!cur || visited.has(cur)) continue;
+        visited.add(cur);
+        if (a1.has(cur)) return cur;
+        const c = this.commits[cur];
+        if (c) c.parents.forEach(p => q.push(p));
+      }
+      return null;
+    }
+
+    getStatus() {
+      const head = this.headTree();
+      const staged = [];     // { file, type: 'new'|'mod'|'del' }
+      const unstaged = [];   // { file, type: 'mod'|'del' }
+      const untracked = [];  // filename
+      const conflicts = Object.keys(this.conflicts);
+
+      const allIdx = new Set([...Object.keys(head), ...Object.keys(this.index)]);
+      for (const f of [...allIdx].sort()) {
+        if (this.conflicts[f]) continue;
+        const inH = Object.prototype.hasOwnProperty.call(head, f);
+        const inI = Object.prototype.hasOwnProperty.call(this.index, f);
+        if (!inH && inI) staged.push({ file: f, type: 'new' });
+        else if (inH && !inI) staged.push({ file: f, type: 'del' });
+        else if (inH && inI && head[f] !== this.index[f]) staged.push({ file: f, type: 'mod' });
+      }
+
+      const allWork = new Set([...Object.keys(this.index), ...Object.keys(this.working)]);
+      for (const f of [...allWork].sort()) {
+        if (this.conflicts[f]) continue;
+        const inI = Object.prototype.hasOwnProperty.call(this.index, f);
+        const inW = Object.prototype.hasOwnProperty.call(this.working, f);
+        if (!inI && inW) untracked.push(f);
+        else if (inI && !inW) unstaged.push({ file: f, type: 'del' });
+        else if (inI && inW && this.index[f] !== this.working[f]) unstaged.push({ file: f, type: 'mod' });
+      }
+      return { staged, unstaged, untracked, conflicts };
+    }
+
+    hasUncommittedTracked() {
+      const st = this.getStatus();
+      return st.staged.length > 0 || st.unstaged.length > 0 || st.conflicts.length > 0;
+    }
+
+    threeWayMerge(base, ours, theirs) {
+      const merged = {};
+      const conflicts = {};
+      const files = new Set([...Object.keys(base), ...Object.keys(ours), ...Object.keys(theirs)]);
+      for (const f of files) {
+        const b = base[f];
+        const o = ours[f];
+        const t = theirs[f];
+        if (o === t) {
+          if (o !== undefined) merged[f] = o;
+        } else if (o === b) {
+          if (t !== undefined) merged[f] = t;
+        } else if (t === b) {
+          if (o !== undefined) merged[f] = o;
+        } else {
+          conflicts[f] = { base: b ?? '', ours: o ?? '', theirs: t ?? '' };
+          merged[f] = `<<<<<<< HEAD\n${o ?? ''}\n=======\n${t ?? ''}\n>>>>>>> incoming`;
+        }
+      }
+      return { merged, conflicts };
+    }
+
+    // Execute a single parsed command, returns { ok, out, mutated }
+    exec(rawLine) {
+      const tokens = tokenize(rawLine);
+      if (!tokens.length) return { ok: true, out: '', mutated: false };
+
+      const cmd0 = tokens[0];
+      if (cmd0 === 'help') return { ok: true, out: 'Открой ? в правом верхнем углу для полной шпаргалки.', mutated: false };
+      if (cmd0 === 'clear') return { ok: true, out: '__CLEAR__', mutated: false };
+      if (cmd0 === 'ls') {
+        const files = Object.keys(this.working).sort();
+        return { ok: true, out: files.length ? files.join('  ') : '(пусто)', mutated: false };
+      }
+      if (cmd0 === 'cat') {
+        const f = tokens[1];
+        if (!f) return { ok: false, out: 'Использование: cat <файл>', mutated: false };
+        if (!Object.prototype.hasOwnProperty.call(this.working, f)) return { ok: false, out: `cat: ${f}: Нет такого файла`, mutated: false };
+        return { ok: true, out: this.working[f], mutated: false };
+      }
+
+      if (cmd0 !== 'git') {
+        return { ok: false, out: `Неизвестная команда '${cmd0}'. Вводи команды git (например: git status).`, mutated: false };
+      }
+
+      const sub = tokens[1];
+      const args = tokens.slice(2);
+      if (!sub) return { ok: false, out: 'Укажи подкоманду git (status, add, commit, branch, checkout, merge, rebase...)', mutated: false };
+
+      switch (sub) {
+        case 'status':
+        case 'st': return this.cmdStatus();
+        case 'log': return this.cmdLog(args);
+        case 'reflog': return this.cmdReflog();
+        case 'diff': return this.cmdDiff();
+        case 'show': return this.cmdShow(args);
+        case 'add': return this.cmdAdd(args);
+        case 'rm': return this.cmdRm(args);
+        case 'restore': return this.cmdRestore(args);
+        case 'commit': return this.cmdCommit(args);
+        case 'branch': return this.cmdBranch(args);
+        case 'checkout':
+        case 'co': return this.cmdCheckout(args);
+        case 'switch': return this.cmdSwitch(args);
+        case 'merge': return this.cmdMerge(args);
+        case 'rebase': return this.cmdRebase(args);
+        case 'cherry-pick': return this.cmdCherryPick(args);
+        case 'revert': return this.cmdRevert(args);
+        case 'reset': return this.cmdReset(args);
+        case 'stash': return this.cmdStash(args);
+        case 'tag': return this.cmdTag(args);
+        case 'fetch': return this.cmdFetch();
+        case 'pull': return this.cmdPull(args);
+        case 'push': return this.cmdPush(args);
+        default:
+          return { ok: false, out: `git: '${sub}' не является командой git. Нажми ? для списка.`, mutated: false };
+      }
+    }
+
+    cmdStatus() {
+      const st = this.getStatus();
+      const lines = [];
+      if (this.HEAD.type === 'branch') {
+        lines.push(`On branch ${this.HEAD.ref}`);
+        const rem = this.remotes[this.HEAD.ref];
+        const loc = this.branches[this.HEAD.ref];
+        if (rem && loc) {
+          if (rem === loc) lines.push(`Your branch is up to date with 'origin/${this.HEAD.ref}'.`);
+          else if (this.isAncestor(rem, loc)) lines.push(`Your branch is ahead of 'origin/${this.HEAD.ref}'.`);
+          else if (this.isAncestor(loc, rem)) lines.push(`Your branch is behind 'origin/${this.HEAD.ref}'.`);
+          else lines.push(`Your branch and 'origin/${this.HEAD.ref}' have diverged.`);
+        }
+      } else {
+        lines.push(`HEAD detached at ${this.HEAD.commit}`);
+      }
+      if (this.merging) lines.push(`You have unmerged paths (merging '${this.merging.branch}').`);
+      if (this.rebasing) lines.push(`Interactive/rebase in progress onto ${this.rebasing.onto}.`);
+      if (st.conflicts.length) {
+        lines.push('\nUnmerged paths (fix via git checkout --ours/--theirs <file> && git add <file>):');
+        st.conflicts.forEach(f => lines.push(`  both modified: ${f}`));
+      }
+      if (st.staged.length) {
+        lines.push('\nChanges to be committed:');
+        st.staged.forEach(x => lines.push(`  ${x.type === 'new' ? 'new file' : x.type === 'del' ? 'deleted' : 'modified'}: ${x.file}`));
+      }
+      if (st.unstaged.length) {
+        lines.push('\nChanges not staged for commit:');
+        st.unstaged.forEach(x => lines.push(`  ${x.type === 'del' ? 'deleted' : 'modified'}: ${x.file}`));
+      }
+      if (st.untracked.length) {
+        lines.push('\nUntracked files:');
+        st.untracked.forEach(f => lines.push(`  ${f}`));
+      }
+      if (!st.conflicts.length && !st.staged.length && !st.unstaged.length && !st.untracked.length) {
+        lines.push('nothing to commit, working tree clean');
+      }
+      return { ok: true, out: lines.join('\n'), mutated: false };
+    }
+
+    cmdLog(args) {
+      const showAll = args.includes('--all');
+      const seen = new Set();
+      const list = [];
+      const seeds = showAll
+        ? [this.headCommit(), ...Object.values(this.branches), ...Object.values(this.remotes)]
+        : [this.headCommit()];
+      const q = seeds.filter(Boolean);
+      while (q.length) {
+        const h = q.shift();
+        if (!h || seen.has(h) || !this.commits[h]) continue;
+        seen.add(h);
+        list.push(this.commits[h]);
+        this.commits[h].parents.forEach(p => q.push(p));
+      }
+      list.sort((a, b) => b.ts - a.ts);
+      const lines = list.slice(0, 18).map(c => {
+        const decos = [];
+        if (this.headCommit() === c.id) {
+          decos.push(this.HEAD.type === 'branch' ? `HEAD -> ${this.HEAD.ref}` : 'HEAD');
+        }
+        for (const [b, h] of Object.entries(this.branches)) {
+          if (h === c.id && !(this.HEAD.type === 'branch' && this.HEAD.ref === b)) decos.push(b);
+        }
+        for (const [b, h] of Object.entries(this.remotes)) {
+          if (h === c.id) decos.push(`origin/${b}`);
+        }
+        for (const [t, h] of Object.entries(this.tags)) {
+          if (h === c.id) decos.push(`tag: ${t}`);
+        }
+        const decoStr = decos.length ? ` (${decos.join(', ')})` : '';
+        return `${c.id}${decoStr} ${c.message}`;
+      });
+      return { ok: true, out: lines.join('\n') || '(нет коммитов)', mutated: false };
+    }
+
+    cmdReflog() {
+      if (!this.reflog.length) return { ok: true, out: '(reflog пуст)', mutated: false };
+      const lines = this.reflog.slice(0, 14).map((e, i) => `${e.commit} HEAD@{${i}}: ${e.action}`);
+      return { ok: true, out: lines.join('\n'), mutated: false };
+    }
+
+    cmdDiff() {
+      const st = this.getStatus();
+      const lines = [];
+      st.unstaged.forEach(x => {
+        lines.push(`--- a/${x.file}\n+++ b/${x.file}`);
+        lines.push(`- ${this.index[x.file] ?? ''}`);
+        lines.push(`+ ${this.working[x.file] ?? '(deleted)'}`);
+      });
+      st.conflicts.forEach(f => {
+        lines.push(`CONFLICT in ${f}:\n${this.working[f]}`);
+      });
+      return { ok: true, out: lines.join('\n') || '(нет неиндексированных изменений)', mutated: false };
+    }
+
+    cmdShow(args) {
+      const ref = args[0] || 'HEAD';
+      const h = this.resolveRef(ref);
+      if (!h) return { ok: false, out: `fatal: неизвестный объект '${ref}'`, mutated: false };
+      const c = this.commits[h];
+      const pTree = c.parents[0] ? this.commits[c.parents[0]].tree : {};
+      const lines = [`commit ${c.id}`, `Message: ${c.message}`, 'Files changed:'];
+      const keys = new Set([...Object.keys(pTree), ...Object.keys(c.tree)]);
+      let changed = 0;
+      for (const k of keys) {
+        if (pTree[k] !== c.tree[k]) {
+          changed++;
+          lines.push(`  ${k}: "${pTree[k] ?? '(new)'}" -> "${c.tree[k] ?? '(del)'}"`);
+        }
+      }
+      if (!changed) lines.push('  (empty commit)');
+      return { ok: true, out: lines.join('\n'), mutated: false };
+    }
+
+    cmdAdd(args) {
+      if (!args.length) return { ok: false, out: 'Укажи файл или точку: git add <file | .>', mutated: false };
+      const addAll = args.includes('.') || args.includes('-A') || args.includes('--all');
+      if (addAll) {
+        this.index = deepClone(this.working);
+        this.conflicts = {};
+        return { ok: true, out: 'Все изменения добавлены в индекс (stage).', mutated: true };
+      }
+      const added = [];
+      for (const f of args) {
+        if (f.startsWith('-')) continue;
+        if (Object.prototype.hasOwnProperty.call(this.working, f)) {
+          this.index[f] = this.working[f];
+          delete this.conflicts[f];
+          added.push(f);
+        } else if (Object.prototype.hasOwnProperty.call(this.index, f)) {
+          delete this.index[f];
+          delete this.conflicts[f];
+          added.push(f);
+        } else {
+          return { ok: false, out: `fatal: pathspec '${f}' не совпал ни с одним файлом`, mutated: false };
+        }
+      }
+      return { ok: true, out: `В индекс добавлено: ${added.join(', ')}`, mutated: true };
+    }
+
+    cmdRm(args) {
+      const f = args.find(a => !a.startsWith('-'));
+      if (!f) return { ok: false, out: 'Использование: git rm <файл>', mutated: false };
+      const cached = args.includes('--cached');
+      if (!Object.prototype.hasOwnProperty.call(this.index, f) && !Object.prototype.hasOwnProperty.call(this.working, f)) {
+        return { ok: false, out: `fatal: pathspec '${f}' не найден`, mutated: false };
+      }
+      delete this.index[f];
+      if (!cached) delete this.working[f];
+      return { ok: true, out: `rm '${f}'`, mutated: true };
+    }
+
+    cmdRestore(args) {
+      const staged = args.includes('--staged') || args.includes('-S');
+      const ours = args.includes('--ours');
+      const theirs = args.includes('--theirs');
+      const files = args.filter(a => !a.startsWith('-'));
+      if (!files.length) return { ok: false, out: 'Использование: git restore [--staged] <файл>', mutated: false };
+
+      const head = this.headTree();
+      for (const f of files) {
+        if (ours || theirs) {
+          if (!this.conflicts[f]) return { ok: false, out: `Файл '${f}' не в состоянии конфликта`, mutated: false };
+          this.working[f] = ours ? this.conflicts[f].ours : this.conflicts[f].theirs;
+          continue;
+        }
+        if (staged) {
+          if (Object.prototype.hasOwnProperty.call(head, f)) this.index[f] = head[f];
+          else delete this.index[f];
+        } else {
+          if (Object.prototype.hasOwnProperty.call(this.index, f)) this.working[f] = this.index[f];
+          else return { ok: false, out: `error: pathspec '${f}' не отслеживается в индексе`, mutated: false };
+        }
+      }
+      return { ok: true, out: `Восстановлено: ${files.join(', ')}`, mutated: true };
+    }
+
+    cmdCommit(args) {
+      if (Object.keys(this.conflicts).length) {
+        return { ok: false, out: 'error: не все конфликты разрешены. Сделай checkout --ours/--theirs и git add.', mutated: false };
+      }
+      const amend = args.includes('--amend');
+      const noEdit = args.includes('--no-edit');
+      const allFlag = args.includes('-a') || args.includes('-am') || args.includes('-ma');
+      let msg = null;
+      for (let i = 0; i < args.length; i++) {
+        if (args[i] === '-m' || args[i] === '-am' || args[i] === '-ma') {
+          msg = args[i + 1];
+          break;
+        }
+      }
+
+      if (allFlag) {
+        // Stage tracked modified/deleted files
+        for (const f of Object.keys(this.index)) {
+          if (Object.prototype.hasOwnProperty.call(this.working, f)) this.index[f] = this.working[f];
+          else delete this.index[f];
+        }
+      }
+
+      if (this.merging && !msg) {
+        msg = `Merge branch '${this.merging.branch}'`;
+      }
+
+      if (amend) {
+        const cur = this.headCommit();
+        if (!cur) return { ok: false, out: 'Нет коммита для --amend', mutated: false };
+        const oldC = this.commits[cur];
+        const finalMsg = msg || (noEdit ? oldC.message : oldC.message);
+        const newId = this._createCommit(oldC.parents, finalMsg, this.index);
+        this._setHeadCommit(newId, `commit (amend): ${finalMsg}`);
+        return { ok: true, out: `[${this.currentBranch() || 'detached'} ${newId}] ${finalMsg} (amended)`, mutated: true };
+      }
+
+      const st = this.getStatus();
+      if (!st.staged.length && !this.merging && !args.includes('--allow-empty')) {
+        return { ok: false, out: 'Нечего коммитить (индекс пуст). Сначала сделай git add.', mutated: false };
+      }
+      if (!msg) {
+        return { ok: false, out: 'Укажи сообщение коммита: git commit -m "описание"', mutated: false };
+      }
+
+      const parents = [this.headCommit()];
+      if (this.merging) parents.push(this.merging.commit);
+      const id = this._createCommit(parents, msg, this.index);
+      this._setHeadCommit(id, this.merging ? `merge ${this.merging.branch}: Merge made` : `commit: ${msg}`);
+      this.merging = null;
+      return { ok: true, out: `[${this.currentBranch() || 'detached HEAD'} ${id}] ${msg}`, mutated: true };
+    }
+
+    cmdBranch(args) {
+      if (!args.length || (args.length === 1 && (args[0] === '-a' || args[0] === '-v'))) {
+        const cur = this.currentBranch();
+        const lines = Object.keys(this.branches).sort().map(b => `${b === cur ? '* ' : '  '}${b} (${this.branches[b]})`);
+        if (args[0] === '-a') {
+          Object.keys(this.remotes).sort().forEach(b => lines.push(`  remotes/origin/${b} (${this.remotes[b]})`));
+        }
+        return { ok: true, out: lines.join('\n'), mutated: false };
+      }
+
+      if (args[0] === '-d' || args[0] === '-D') {
+        const target = args[1];
+        if (!target || !this.branches[target]) return { ok: false, out: `error: ветка '${target || ''}' не найдена`, mutated: false };
+        if (this.currentBranch() === target) return { ok: false, out: `error: нельзя удалить текущую ветку '${target}'`, mutated: false };
+        if (args[0] === '-d' && !this.isAncestor(this.branches[target], this.headCommit())) {
+          return { ok: false, out: `error: ветка '${target}' не полностью слита. Используй -D для принудительного удаления.`, mutated: false };
+        }
+        delete this.branches[target];
+        return { ok: true, out: `Deleted branch ${target}`, mutated: true };
+      }
+
+      if (args[0] === '-f') {
+        const name = args[1];
+        const targetRef = args[2] || 'HEAD';
+        const h = this.resolveRef(targetRef);
+        if (!name || !h) return { ok: false, out: `fatal: некорректная цель '${targetRef}'`, mutated: false };
+        if (this.currentBranch() === name) return { ok: false, out: `fatal: нельзя двигать текущую ветку через branch -f (используй reset)`, mutated: false };
+        this.branches[name] = h;
+        return { ok: true, out: `Ветка '${name}' перемещена на ${h}`, mutated: true };
+      }
+
+      if (args[0] === '-m') {
+        const newName = args[1];
+        const cur = this.currentBranch();
+        if (!cur || !newName) return { ok: false, out: 'Использование: git branch -m <новое_имя>', mutated: false };
+        this.branches[newName] = this.branches[cur];
+        delete this.branches[cur];
+        this.HEAD.ref = newName;
+        return { ok: true, out: `Ветка переименована: ${cur} -> ${newName}`, mutated: true };
+      }
+
+      const name = args[0];
+      if (this.branches[name]) return { ok: false, out: `fatal: ветка '${name}' уже существует`, mutated: false };
+      const start = args[1] ? this.resolveRef(args[1]) : this.headCommit();
+      if (!start) return { ok: false, out: `fatal: не найдена стартовая точка '${args[1]}'`, mutated: false };
+      this.branches[name] = start;
+      return { ok: true, out: `Создана ветка '${name}' на ${start}`, mutated: true };
+    }
+
+    cmdCheckout(args) {
+      if (!args.length) return { ok: false, out: 'Использование: git checkout [-b] <ветка|хэш>', mutated: false };
+
+      // Conflict resolution: git checkout --ours/--theirs <file>
+      if (args.includes('--ours') || args.includes('--theirs')) {
+        const isOurs = args.includes('--ours');
+        const f = args.find(a => !a.startsWith('-'));
+        if (!f || !this.conflicts[f]) return { ok: false, out: `Файл '${f || ''}' не имеет конфликта`, mutated: false };
+        this.working[f] = isOurs ? this.conflicts[f].ours : this.conflicts[f].theirs;
+        return { ok: true, out: `Выбрана версия ${isOurs ? 'ours (HEAD)' : 'theirs (incoming)'} для ${f}. Теперь выполни git add ${f}`, mutated: true };
+      }
+
+      // Discard file: git checkout -- <file>
+      if (args[0] === '--' && args[1]) {
+        const f = args[1];
+        if (!Object.prototype.hasOwnProperty.call(this.index, f)) {
+          return { ok: false, out: `error: pathspec '${f}' не найден в индексе`, mutated: false };
+        }
+        this.working[f] = this.index[f];
+        return { ok: true, out: `Откачены изменения файла ${f}`, mutated: true };
+      }
+
+      // Create & switch: git checkout -b <name> [start]
+      if (args[0] === '-b' || args[0] === '-B') {
+        const name = args[1];
+        if (!name) return { ok: false, out: 'Укажи имя новой ветки', mutated: false };
+        if (this.branches[name] && args[0] === '-b') {
+          return { ok: false, out: `fatal: ветка '${name}' уже существует`, mutated: false };
+        }
+        const startHash = args[2] ? this.resolveRef(args[2]) : this.headCommit();
+        if (!startHash) return { ok: false, out: `fatal: неизвестный ref '${args[2]}'`, mutated: false };
+        if (args[2] && this.hasUncommittedTracked()) {
+          return { ok: false, out: 'error: есть незакоммиченные изменения. Сделай commit или stash.', mutated: false };
+        }
+        this.branches[name] = startHash;
+        const oldHead = this.headCommit();
+        this.HEAD = { type: 'branch', ref: name };
+        if (startHash !== oldHead) {
+          this.working = deepClone(this.commits[startHash].tree);
+          this.index = deepClone(this.commits[startHash].tree);
+        }
+        this.recordReflog(startHash, `checkout: moving to ${name}`);
+        return { ok: true, out: `Switched to a new branch '${name}'`, mutated: true };
+      }
+
+      const target = args[0];
+      // Check if it's a file discard without --
+      if (!this.branches[target] && !this.resolveRef(target) && Object.prototype.hasOwnProperty.call(this.index, target)) {
+        this.working[target] = this.index[target];
+        return { ok: true, out: `Откачены изменения файла ${target}`, mutated: true };
+      }
+
+      if (this.hasUncommittedTracked()) {
+        return { ok: false, out: 'error: локальные изменения будут затёрты при переключении. Сделай git stash или commit.', mutated: false };
+      }
+
+      if (this.branches[target]) {
+        const h = this.branches[target];
+        this.HEAD = { type: 'branch', ref: target };
+        this._syncWorktreePreserveUntracked(this.commits[h].tree);
+        this.recordReflog(h, `checkout: moving to ${target}`);
+        return { ok: true, out: `Switched to branch '${target}'`, mutated: true };
+      }
+
+      const h = this.resolveRef(target);
+      if (!h) return { ok: false, out: `error: pathspec '${target}' не найден`, mutated: false };
+      this.HEAD = { type: 'detached', commit: h };
+      this._syncWorktreePreserveUntracked(this.commits[h].tree);
+      this.recordReflog(h, `checkout: moving to ${target}`);
+      return { ok: true, out: `Note: switching to '${target}'. You are in 'detached HEAD' state (${h}).`, mutated: true };
+    }
+
+    cmdSwitch(args) {
+      if (!args.length) return { ok: false, out: 'Использование: git switch [-c] <ветка>', mutated: false };
+      if (args[0] === '-c' || args[0] === '-C') {
+        return this.cmdCheckout([args[0] === '-c' ? '-b' : '-B', ...args.slice(1)]);
+      }
+      if (!this.branches[args[0]]) {
+        return { ok: false, out: `fatal: ветка '${args[0]}' не найдена`, mutated: false };
+      }
+      return this.cmdCheckout([args[0]]);
+    }
+
+    _syncWorktreePreserveUntracked(targetTree) {
+      const st = this.getStatus();
+      const untrackedBackup = {};
+      st.untracked.forEach(f => { untrackedBackup[f] = this.working[f]; });
+      this.index = deepClone(targetTree);
+      this.working = deepClone(targetTree);
+      for (const [f, v] of Object.entries(untrackedBackup)) {
+        if (!Object.prototype.hasOwnProperty.call(this.working, f)) this.working[f] = v;
+      }
+    }
+
+    cmdMerge(args) {
+      if (args.includes('--abort')) {
+        if (!this.merging) return { ok: false, out: 'Нет активного merge для отмены.', mutated: false };
+        this.merging = null;
+        this.conflicts = {};
+        const t = this.headTree();
+        this.working = deepClone(t);
+        this.index = deepClone(t);
+        return { ok: true, out: 'Merge отменён.', mutated: true };
+      }
+      const noFF = args.includes('--no-ff');
+      const squash = args.includes('--squash');
+      const target = args.find(a => !a.startsWith('-'));
+      if (!target) return { ok: false, out: 'Использование: git merge <ветка>', mutated: false };
+      if (this.hasUncommittedTracked()) return { ok: false, out: 'error: зафиксируй или спрячь (stash) локальные изменения перед merge.', mutated: false };
+
+      const theirHash = this.resolveRef(target);
+      if (!theirHash) return { ok: false, out: `merge: '${target}' — не найдено`, mutated: false };
+      const ourHash = this.headCommit();
+
+      if (this.isAncestor(theirHash, ourHash)) {
+        return { ok: true, out: 'Already up to date.', mutated: false };
+      }
+
+      if (this.isAncestor(ourHash, theirHash) && !noFF && !squash) {
+        this._setHeadCommit(theirHash, `merge ${target}: Fast-forward`);
+        this._syncWorktreePreserveUntracked(this.commits[theirHash].tree);
+        return { ok: true, out: `Fast-forward ${ourHash}..${theirHash}`, mutated: true };
+      }
+
+      const lca = this.findLCA(ourHash, theirHash);
+      const baseTree = lca ? this.commits[lca].tree : {};
+      const res = this.threeWayMerge(baseTree, this.commits[ourHash].tree, this.commits[theirHash].tree);
+
+      if (Object.keys(res.conflicts).length) {
+        this.conflicts = res.conflicts;
+        this.working = deepClone(res.merged);
+        this.index = deepClone(res.merged);
+        this.merging = { branch: target, commit: theirHash };
+        const cf = Object.keys(res.conflicts).join(', ');
+        return {
+          ok: true,
+          out: `CONFLICT (content): конфликт слияния в ${cf}.\nРеши через: git checkout --ours/--theirs <файл>, затем git add <файл> && git commit`,
+          mutated: true
+        };
+      }
+
+      if (squash) {
+        this.index = deepClone(res.merged);
+        this.working = deepClone(res.merged);
+        return { ok: true, out: `Squash commit -- not updating HEAD. Изменения в индексе, выполни git commit -m "..."`, mutated: true };
+      }
+
+      const msg = `Merge branch '${target}' into ${this.currentBranch() || 'HEAD'}`;
+      const id = this._createCommit([ourHash, theirHash], msg, res.merged);
+      this._setHeadCommit(id, `merge ${target}: Merge made`);
+      this._syncWorktreePreserveUntracked(res.merged);
+      return { ok: true, out: `Merge made by 3-way strategy (${id}).`, mutated: true };
+    }
+
+    cmdRebase(args) {
+      if (args.includes('--abort')) {
+        if (!this.rebasing) return { ok: false, out: 'Нет активного rebase.', mutated: false };
+        const orig = this.rebasing.origHead;
+        this._setHeadCommit(orig, 'rebase (abort)');
+        this.rebasing = null;
+        this.conflicts = {};
+        const t = this.headTree();
+        this.working = deepClone(t);
+        this.index = deepClone(t);
+        return { ok: true, out: 'Rebase отменён.', mutated: true };
+      }
+
+      if (args.includes('--continue')) {
+        if (!this.rebasing) return { ok: false, out: 'Нет активного rebase.', mutated: false };
+        if (Object.keys(this.conflicts).length) return { ok: false, out: 'Сначала разреши конфликты и сделай git add.', mutated: false };
+        const curMsg = this.rebasing.currentMsg;
+        const id = this._createCommit([this.headCommit()], curMsg, this.index);
+        this._setHeadCommit(id, `rebase: ${curMsg}`);
+        return this._continueRebaseLoop();
+      }
+
+      if (this.hasUncommittedTracked()) {
+        return { ok: false, out: 'error: рабочая директория грязная. Сначала commit или stash.', mutated: false };
+      }
+
+      let newBaseRef, upstreamRef, branchArg;
+      const ontoIdx = args.indexOf('--onto');
+      if (ontoIdx !== -1) {
+        newBaseRef = args[ontoIdx + 1];
+        upstreamRef = args[ontoIdx + 2];
+        branchArg = args[ontoIdx + 3];
+      } else {
+        upstreamRef = args.find(a => !a.startsWith('-'));
+        newBaseRef = upstreamRef;
+      }
+
+      if (!newBaseRef || !upstreamRef) {
+        return { ok: false, out: 'Использование: git rebase <base> или git rebase --onto <newbase> <upstream> [branch]', mutated: false };
+      }
+
+      if (branchArg) {
+        if (!this.branches[branchArg]) return { ok: false, out: `fatal: ветка '${branchArg}' не найдена`, mutated: false };
+        this.HEAD = { type: 'branch', ref: branchArg };
+      }
+
+      const newBase = this.resolveRef(newBaseRef);
+      const upstream = this.resolveRef(upstreamRef);
+      if (!newBase || !upstream) return { ok: false, out: 'fatal: не удалось разрешить ветку/коммит для rebase', mutated: false };
+
+      const origHead = this.headCommit();
+      if (newBase === upstream && this.isAncestor(upstream, origHead)) {
+        return { ok: true, out: 'Current branch is up to date.', mutated: false };
+      }
+
+      const upAncestors = this.getAncestors(upstream);
+      const toReplay = [];
+      let cursor = origHead;
+      while (cursor && !upAncestors.has(cursor)) {
+        const c = this.commits[cursor];
+        if (!c) break;
+        toReplay.push(c);
+        cursor = c.parents[0] || null;
+      }
+      toReplay.reverse();
+
+      this._setHeadCommit(newBase, `rebase (start): checkout ${newBaseRef}`);
+      this._syncWorktreePreserveUntracked(this.commits[newBase].tree);
+
+      this.rebasing = { remaining: toReplay, origHead, onto: newBaseRef, currentMsg: '' };
+      return this._continueRebaseLoop();
+    }
+
+    _continueRebaseLoop() {
+      const replayed = [];
+      while (this.rebasing && this.rebasing.remaining.length) {
+        const c = this.rebasing.remaining.shift();
+        const parentTree = c.parents[0] ? this.commits[c.parents[0]].tree : {};
+        const curTree = this.headTree();
+        const res = this.threeWayMerge(parentTree, curTree, c.tree);
+        if (Object.keys(res.conflicts).length) {
+          this.conflicts = res.conflicts;
+          this.working = deepClone(res.merged);
+          this.index = deepClone(res.merged);
+          this.rebasing.currentMsg = c.message;
+          return {
+            ok: true,
+            out: `CONFLICT во время rebase коммита ${c.id}. Реши через checkout --ours/--theirs, git add, затем git rebase --continue`,
+            mutated: true
+          };
+        }
+        const newId = this._createCommit([this.headCommit()], c.message, res.merged);
+        this._setHeadCommit(newId, `rebase: ${c.message}`);
+        this._syncWorktreePreserveUntracked(res.merged);
+        replayed.push(newId);
+      }
+      this.rebasing = null;
+      return { ok: true, out: `Successfully rebased (${replayed.length} комм. перенесено).`, mutated: true };
+    }
+
+    cmdCherryPick(args) {
+      if (!args.length) return { ok: false, out: 'Использование: git cherry-pick <hash>', mutated: false };
+      if (this.hasUncommittedTracked()) return { ok: false, out: 'error: зафиксируй или спрячь изменения перед cherry-pick.', mutated: false };
+
+      const hashes = [];
+      for (const a of args) {
+        if (a.startsWith('-')) continue;
+        if (a.includes('..')) {
+          const [fromR, toR] = a.split('..');
+          const fromH = this.resolveRef(fromR);
+          const toH = this.resolveRef(toR);
+          if (!fromH || !toH) return { ok: false, out: `fatal: некорректный диапазон ${a}`, mutated: false };
+          const anc = this.getAncestors(fromH);
+          const seq = [];
+          let cur = toH;
+          while (cur && !anc.has(cur)) { seq.push(cur); cur = this.commits[cur]?.parents[0]; }
+          seq.reverse().forEach(x => hashes.push(x));
+        } else {
+          const h = this.resolveRef(a);
+          if (!h) return { ok: false, out: `fatal: неизвестный коммит '${a}'`, mutated: false };
+          hashes.push(h);
+        }
+      }
+
+      const created = [];
+      for (const h of hashes) {
+        const c = this.commits[h];
+        const parentTree = c.parents[0] ? this.commits[c.parents[0]].tree : {};
+        const res = this.threeWayMerge(parentTree, this.headTree(), c.tree);
+        if (Object.keys(res.conflicts).length) {
+          this.conflicts = res.conflicts;
+          this.working = deepClone(res.merged);
+          this.index = deepClone(res.merged);
+          return { ok: true, out: `CONFLICT при cherry-pick ${h}. Разреши конфликт, сделай git add и git commit.`, mutated: true };
+        }
+        const id = this._createCommit([this.headCommit()], c.message, res.merged);
+        this._setHeadCommit(id, `cherry-pick: ${c.message}`);
+        this._syncWorktreePreserveUntracked(res.merged);
+        created.push(`${id} (${c.message})`);
+      }
+      return { ok: true, out: `Cherry-pick OK: ${created.join(', ')}`, mutated: true };
+    }
+
+    cmdRevert(args) {
+      const ref = args.find(a => !a.startsWith('-'));
+      if (!ref) return { ok: false, out: 'Использование: git revert <hash>', mutated: false };
+      if (this.hasUncommittedTracked()) return { ok: false, out: 'error: рабочая директория должна быть чистой для revert.', mutated: false };
+      const h = this.resolveRef(ref);
+      if (!h) return { ok: false, out: `fatal: неизвестный коммит '${ref}'`, mutated: false };
+      const c = this.commits[h];
+      const parentTree = c.parents[0] ? this.commits[c.parents[0]].tree : {};
+      // Reverse 3-way: base = c.tree, ours = headTree, theirs = parentTree
+      const res = this.threeWayMerge(c.tree, this.headTree(), parentTree);
+      if (Object.keys(res.conflicts).length) {
+        this.conflicts = res.conflicts;
+        this.working = deepClone(res.merged);
+        this.index = deepClone(res.merged);
+        return { ok: true, out: `CONFLICT при revert ${h}. Разреши конфликт, git add и git commit.`, mutated: true };
+      }
+      const msg = `Revert "${c.message}"`;
+      const id = this._createCommit([this.headCommit()], msg, res.merged);
+      this._setHeadCommit(id, `revert: ${msg}`);
+      this._syncWorktreePreserveUntracked(res.merged);
+      return { ok: true, out: `[${this.currentBranch() || 'HEAD'} ${id}] ${msg}`, mutated: true };
+    }
+
+    cmdReset(args) {
+      let mode = 'mixed';
+      const rest = [];
+      for (const a of args) {
+        if (a === '--soft') mode = 'soft';
+        else if (a === '--mixed') mode = 'mixed';
+        else if (a === '--hard') mode = 'hard';
+        else if (a !== '--') rest.push(a);
+      }
+
+      // Unstage file syntax: git reset HEAD <file> or git reset <file>
+      if (rest.length === 2 && (rest[0] === 'HEAD' || rest[0] === '@')) {
+        return this.cmdRestore(['--staged', rest[1]]);
+      }
+      if (rest.length === 1 && !this.resolveRef(rest[0]) && Object.prototype.hasOwnProperty.call(this.index, rest[0])) {
+        return this.cmdRestore(['--staged', rest[0]]);
+      }
+
+      const targetRef = rest[0] || 'HEAD';
+      const h = this.resolveRef(targetRef);
+      if (!h) return { ok: false, out: `fatal: неизвестный коммит '${targetRef}'`, mutated: false };
+
+      this._setHeadCommit(h, `reset: moving to ${targetRef}`);
+      const targetTree = this.commits[h].tree;
+
+      if (mode === 'mixed') {
+        this.index = deepClone(targetTree);
+        this.conflicts = {};
+        this.merging = null;
+      } else if (mode === 'hard') {
+        this.index = deepClone(targetTree);
+        this.working = deepClone(targetTree);
+        this.conflicts = {};
+        this.merging = null;
+        this.rebasing = null;
+      }
+      return { ok: true, out: `HEAD is now at ${h} (${mode}) — ${this.commits[h].message}`, mutated: true };
+    }
+
+    cmdStash(args) {
+      const sub = args[0] || 'push';
+      if (sub === 'list') {
+        if (!this.stash.length) return { ok: true, out: '(stash пуст)', mutated: false };
+        return { ok: true, out: this.stash.map((s, i) => `stash@{${i}}: ${s.message}`).join('\n'), mutated: false };
+      }
+      if (sub === 'drop') {
+        if (!this.stash.length) return { ok: false, out: 'error: stash пуст', mutated: false };
+        this.stash.shift();
+        return { ok: true, out: 'Dropped stash@{0}', mutated: true };
+      }
+      if (sub === 'push' || sub === 'save' || sub.startsWith('-')) {
+        const st = this.getStatus();
+        const includeUntracked = args.includes('-u') || args.includes('--include-untracked');
+        if (!st.staged.length && !st.unstaged.length && !(includeUntracked && st.untracked.length)) {
+          return { ok: false, out: 'No local changes to save.', mutated: false };
+        }
+        const base = this.headTree();
+        const diffWork = {};
+        const allF = new Set([...Object.keys(base), ...Object.keys(this.working)]);
+        for (const f of allF) {
+          if (!includeUntracked && st.untracked.includes(f)) continue;
+          if (this.working[f] !== base[f]) diffWork[f] = this.working[f] === undefined ? null : this.working[f];
+        }
+        this.stash.unshift({
+          message: `WIP on ${this.currentBranch() || 'HEAD'}: ${this.headCommit()}`,
+          diffWork
+        });
+        // Clean tracked (and untracked if -u)
+        this.index = deepClone(base);
+        if (includeUntracked) {
+          this.working = deepClone(base);
+        } else {
+          this._syncWorktreePreserveUntracked(base);
+        }
+        return { ok: true, out: `Saved working directory state (${this.stash[0].message})`, mutated: true };
+      }
+      if (sub === 'pop' || sub === 'apply') {
+        if (!this.stash.length) return { ok: false, out: 'error: stash пуст', mutated: false };
+        const entry = sub === 'pop' ? this.stash.shift() : this.stash[0];
+        for (const [f, v] of Object.entries(entry.diffWork)) {
+          if (v === null) delete this.working[f];
+          else this.working[f] = v;
+        }
+        return { ok: true, out: `${sub === 'pop' ? 'Popped' : 'Applied'} ${entry.message}`, mutated: true };
+      }
+      return { ok: false, out: `Неизвестная подкоманда stash '${sub}' (push|pop|apply|list|drop)`, mutated: false };
+    }
+
+    cmdTag(args) {
+      if (!args.length) {
+        const list = Object.keys(this.tags).sort();
+        return { ok: true, out: list.length ? list.join('\n') : '(тегов нет)', mutated: false };
+      }
+      if (args[0] === '-d') {
+        const t = args[1];
+        if (!t || !this.tags[t]) return { ok: false, out: `error: тег '${t || ''}' не найден`, mutated: false };
+        delete this.tags[t];
+        return { ok: true, out: `Deleted tag '${t}'`, mutated: true };
+      }
+      // support -a <name> -m "msg" [ref] or <name> [ref]
+      const clean = [];
+      for (let i = 0; i < args.length; i++) {
+        if (args[i] === '-a') continue;
+        if (args[i] === '-m') { i++; continue; }
+        clean.push(args[i]);
+      }
+      const name = clean[0];
+      const target = clean[1] ? this.resolveRef(clean[1]) : this.headCommit();
+      if (!name || !target) return { ok: false, out: 'Использование: git tag <имя> [коммит]', mutated: false };
+      this.tags[name] = target;
+      return { ok: true, out: `Создан тег '${name}' на ${target}`, mutated: true };
+    }
+
+    cmdFetch() {
+      let updates = 0;
+      for (const [b, h] of Object.entries(this.remoteBranches)) {
+        if (this.remotes[b] !== h) {
+          this.remotes[b] = h;
+          updates++;
+        }
+      }
+      return { ok: true, out: updates ? `Fetched ${updates} branch(es) from origin.` : 'Already up to date with origin.', mutated: true };
+    }
+
+    cmdPull(args) {
+      const useRebase = args.includes('--rebase') || args.includes('-r');
+      this.cmdFetch();
+      const cur = this.currentBranch();
+      if (!cur) return { ok: false, out: 'Нельзя делать pull в detached HEAD.', mutated: false };
+      if (!this.remotes[cur]) return { ok: false, out: `На origin нет ветки '${cur}'.`, mutated: false };
+      return useRebase ? this.cmdRebase([`origin/${cur}`]) : this.cmdMerge([`origin/${cur}`]);
+    }
+
+    cmdPush(args) {
+      const force = args.includes('-f') || args.includes('--force') || args.includes('--force-with-lease');
+      const pushTags = args.includes('--tags');
+      const positional = args.filter(a => !a.startsWith('-'));
+      // Strip optional 'origin'
+      if (positional[0] === 'origin') positional.shift();
+
+      if (pushTags) {
+        Object.assign(this.remoteTags, this.tags);
+        const cur = this.currentBranch();
+        if (cur && this.branches[cur] && (!this.remoteBranches[cur] || this.isAncestor(this.remoteBranches[cur], this.branches[cur]))) {
+          this.remoteBranches[cur] = this.branches[cur];
+          this.remotes[cur] = this.branches[cur];
+        }
+        return { ok: true, out: `Теги отправлены на origin (${Object.keys(this.tags).join(', ') || 'пусто'}).`, mutated: true };
+      }
+
+      const targetName = positional[0] || this.currentBranch();
+      if (!targetName) return { ok: false, out: 'Укажи ветку или тег для push.', mutated: false };
+
+      // Pushing a tag?
+      if (this.tags[targetName] && !this.branches[targetName]) {
+        this.remoteTags[targetName] = this.tags[targetName];
+        return { ok: true, out: ` * [new tag] ${targetName} -> origin/${targetName}`, mutated: true };
+      }
+
+      if (!this.branches[targetName]) {
+        return { ok: false, out: `error: src refspec '${targetName}' не найден`, mutated: false };
+      }
+
+      const locHash = this.branches[targetName];
+      const remHash = this.remoteBranches[targetName];
+      if (remHash && !this.isAncestor(remHash, locHash) && !force) {
+        return {
+          ok: false,
+          out: `! [rejected] ${targetName} -> ${targetName} (non-fast-forward).\nСначала подтяни изменения (git pull --rebase / merge) или используй --force.`,
+          mutated: false
+        };
+      }
+      this.remoteBranches[targetName] = locHash;
+      this.remotes[targetName] = locHash;
+      return { ok: true, out: `To origin\n   ${remHash || '00000'}..${locHash}  ${targetName} -> ${targetName}`, mutated: true };
+    }
+  }
+
+  // Tokenizer supporting quotes and && / ;
+  function splitCommands(input) {
+    const cmds = [];
+    let cur = '', quote = null;
+    for (let i = 0; i < input.length; i++) {
+      const ch = input[i];
+      if (quote) {
+        if (ch === quote) quote = null;
+        cur += ch;
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+        cur += ch;
+      } else if (ch === ';') {
+        if (cur.trim()) cmds.push(cur.trim());
+        cur = '';
+      } else if (ch === '&' && input[i + 1] === '&') {
+        if (cur.trim()) cmds.push(cur.trim());
+        cur = '';
+        i++;
+      } else {
+        cur += ch;
+      }
+    }
+    if (cur.trim()) cmds.push(cur.trim());
+    return cmds;
+  }
+
+  function tokenize(str) {
+    const out = [];
+    let cur = '', quote = null;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (quote) {
+        if (ch === quote) quote = null;
+        else cur += ch;
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (/\s/.test(ch)) {
+        if (cur) { out.push(cur); cur = ''; }
+      } else {
+        cur += ch;
+      }
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+
+  // ==================== PROCEDURAL MISSION GENERATORS ====================
+  const GENERATORS = [
+    // ---------- TIER 1: БАЗА ----------
+    {
+      id: 'stage_and_commit',
+      tier: 1,
+      build() {
+        const repo = new GitRepo();
+        const [fBase, fTarget] = pickUnique(VOCAB.files, 2);
+        const fJunk = pick(VOCAB.junkFiles);
+        repo.seedInit({ [fBase]: 'v1' }, pick(VOCAB.initMsgs));
+        const baseCount = Object.keys(repo.commits).length;
+        repo.working[fTarget] = 'export const fixed = true;';
+        repo.working[fJunk] = 'API_SECRET=super_secret_123';
+        return {
+          tier: 1,
+          title: 'Точечный коммит без мусора',
+          desc: `Ты написал фичу в <code>${fTarget}</code>, но рядом валяется секретный <code>${fJunk}</code>. Закоммить <b>только</b> <code>${fTarget}</code> в <code>main</code>, не трогая <code>${fJunk}</code>.`,
+          par: 2,
+          repo,
+          hints: [
+            `Добавь в индекс конкретный файл через <code>git add ${fTarget}</code> (не используй точку!), затем закоммить.`,
+            `<code>git add ${fTarget} && git commit -m "add ${fTarget}"</code>`
+          ],
+          checks: [
+            { label: `В HEAD есть новый коммит с файлом ${fTarget}`, test: r => Object.keys(r.commits).length > baseCount && r.headTree()[fTarget] === 'export const fixed = true;' },
+            { label: `Файл ${fJunk} НЕ попал в коммит и индекс`, test: r => !r.headTree()[fJunk] && !r.index[fJunk] }
+          ]
+        };
+      }
+    },
+    {
+      id: 'branch_and_commit',
+      tier: 1,
+      build() {
+        const repo = new GitRepo();
+        const [f1, f2] = pickUnique(VOCAB.files, 2);
+        const branch = `feat/${pick(VOCAB.featSlugs)}`;
+        repo.seedInit({ [f1]: 'init' }, pick(VOCAB.initMsgs));
+        const mainOrig = repo.seedCommit({ [f2]: 'v1' }, pick(VOCAB.normalMsgs));
+        repo.working[f2] = 'v2-feature';
+        return {
+          tier: 1,
+          title: 'Фича в отдельной ветке',
+          desc: `В <code>${f2}</code> уже есть правки, но коммитить напрямую в <code>main</code> запретил тимлид. Создай ветку <code>${branch}</code>, перейди на неё и закоммить правки туда. <code>main</code> оставь на месте.`,
+          par: 3,
+          repo,
+          hints: [
+            `Создай ветку и переключись: <code>git checkout -b ${branch}</code>, затем <code>git add</code> и <code>git commit</code>.`,
+            `<code>git checkout -b ${branch} && git commit -am "feat"</code>`
+          ],
+          checks: [
+            { label: `Ветка ${branch} создана и активна`, test: r => r.currentBranch() === branch },
+            { label: `Правки ${f2} закоммичены в ${branch}`, test: r => r.commits[r.branches[branch]]?.tree[f2] === 'v2-feature' },
+            { label: `Ветка main осталась на ${mainOrig}`, test: r => r.branches['main'] === mainOrig }
+          ]
+        };
+      }
+    },
+    {
+      id: 'unstage_secret',
+      tier: 1,
+      build() {
+        const repo = new GitRepo();
+        const [f1, fFix] = pickUnique(VOCAB.files, 2);
+        const fSecret = pick(VOCAB.junkFiles);
+        repo.seedInit({ [f1]: 'ok' }, pick(VOCAB.initMsgs));
+        repo.working[fFix] = 'patched=1';
+        repo.working[fSecret] = 'TOKEN=qwerty';
+        repo.index[fFix] = 'patched=1';
+        repo.index[fSecret] = 'TOKEN=qwerty';
+        return {
+          tier: 1,
+          title: 'Вытащи секрет из индекса',
+          desc: `Кто-то бахнул <code>git add .</code> и затащил <code>${fSecret}</code> в stage вместе с <code>${fFix}</code>. Убери <code>${fSecret}</code> из индекса и закоммить только <code>${fFix}</code>.`,
+          par: 2,
+          repo,
+          hints: [
+            `Убрать файл из stage без удаления с диска: <code>git restore --staged ${fSecret}</code> (или <code>git reset HEAD ${fSecret}</code>).`,
+            `<code>git restore --staged ${fSecret} && git commit -m "fix"</code>`
+          ],
+          checks: [
+            { label: `${fFix} закоммичен в main`, test: r => r.headTree()[fFix] === 'patched=1' },
+            { label: `${fSecret} отсутствует в коммите и индексе`, test: r => !r.headTree()[fSecret] && !r.index[fSecret] }
+          ]
+        };
+      }
+    },
+
+    // ---------- TIER 2: ВЕТКИ И СТЭШ ----------
+    {
+      id: 'merge_and_clean',
+      tier: 2,
+      build() {
+        const repo = new GitRepo();
+        const [fBase, fFeat, fMain] = pickUnique(VOCAB.files, 3);
+        const branch = `feat/${pick(VOCAB.featSlugs)}`;
+        const diverge = Math.random() > 0.4;
+        repo.seedInit({ [fBase]: 'base' }, pick(VOCAB.initMsgs));
+        repo.seedBranch(branch);
+        repo.seedCheckout(branch);
+        repo.seedCommit({ [fFeat]: 'part1' }, `feat: start ${branch}`);
+        const featTip = repo.seedCommit({ [fFeat]: 'part2-done' }, `feat: finish ${branch}`);
+        if (diverge) {
+          repo.seedCheckout('main');
+          repo.seedCommit({ [fMain]: 'hot-update' }, pick(VOCAB.normalMsgs));
+          repo.seedCheckout(branch);
+        }
+        return {
+          tier: 2,
+          title: 'Слияние и уборка ветки',
+          desc: `Фича в <code>${branch}</code> готова к релизу. Переключись на <code>main</code>, влей туда <code>${branch}</code> и удали ставшую ненужной ветку <code>${branch}</code>.`,
+          par: 3,
+          repo,
+          hints: [
+            `Сначала <code>git checkout main</code>, потом <code>git merge ${branch}</code>, затем <code>git branch -d ${branch}</code>.`,
+            `<code>git checkout main && git merge ${branch} && git branch -d ${branch}</code>`
+          ],
+          checks: [
+            { label: `HEAD на ветке main`, test: r => r.currentBranch() === 'main' },
+            { label: `Изменения ${branch} слиты в main`, test: r => r.isAncestor(featTip, r.branches['main']) },
+            { label: `Ветка ${branch} удалена`, test: r => !r.branches[branch] }
+          ]
+        };
+      }
+    },
+    {
+      id: 'stash_transfer',
+      tier: 2,
+      build() {
+        const repo = new GitRepo();
+        const [fBase, fWork, fOther] = pickUnique(VOCAB.files, 3);
+        const branch = `feat/${pick(VOCAB.featSlugs)}`;
+        repo.seedInit({ [fBase]: 'v1', [fWork]: 'old' }, pick(VOCAB.initMsgs));
+        repo.seedBranch(branch);
+        repo.seedCheckout(branch);
+        repo.seedCommit({ [fOther]: 'ready' }, pick(VOCAB.normalMsgs));
+        repo.seedCheckout('main');
+        const mainOrig = repo.branches['main'];
+        repo.working[fWork] = 'awesome-wip-code';
+        return {
+          tier: 2,
+          title: 'Эвакуация через stash',
+          desc: `Ты начал править <code>${fWork}</code>, забыв переключиться с <code>main</code>. Перенеси эти правки на существующую ветку <code>${branch}</code> через стэш и закоммить их там. Ветка <code>main</code> должна остаться чистой.`,
+          par: 4,
+          repo,
+          hints: [
+            `Спрячь правки: <code>git stash</code>, перейди на <code>${branch}</code>, достань <code>git stash pop</code> и закоммить.`,
+            `<code>git stash && git checkout ${branch} && git stash pop && git commit -am "wip"</code>`
+          ],
+          checks: [
+            { label: `Ветка main осталась на ${mainOrig}`, test: r => r.branches['main'] === mainOrig },
+            { label: `Правки ${fWork} закоммичены в ${branch}`, test: r => r.commits[r.branches[branch]]?.tree[fWork] === 'awesome-wip-code' },
+            { label: `Стэш пуст и дерево чистое`, test: r => r.stash.length === 0 && !r.hasUncommittedTracked() }
+          ]
+        };
+      }
+    },
+    {
+      id: 'release_tag',
+      tier: 2,
+      build() {
+        const repo = new GitRepo();
+        const [f1, f2, f3] = pickUnique(VOCAB.files, 3);
+        const ver = `v${1 + rand(3)}.${rand(9)}.${rand(9)}`;
+        repo.seedInit({ [f1]: 'init' }, pick(VOCAB.initMsgs));
+        const targetMsg = 'feat: release candidate ready';
+        const targetHash = repo.seedCommit({ [f2]: 'rc' }, targetMsg);
+        repo.seedCommit({ [f3]: 'docs: post-release draft' }, 'docs: post-release draft');
+        repo.seedSyncRemote('main');
+        return {
+          tier: 2,
+          title: 'Тег на нужный релиз',
+          desc: `В <code>main</code> уже залетел коммит с черновиком доков, а релизить нужно <b>предыдущий</b> коммит (<code>${targetMsg}</code>). Повесь на него тег <code>${ver}</code> и отправь тег на <code>origin</code>.`,
+          par: 2,
+          repo,
+          hints: [
+            `Повесь тег на <code>HEAD~1</code> (или на хэш <code>${targetHash}</code>), затем сделай <code>git push origin ${ver}</code> (или <code>--tags</code>).`,
+            `<code>git tag ${ver} HEAD~1 && git push origin ${ver}</code>`
+          ],
+          checks: [
+            { label: `Тег ${ver} указывает на ${targetHash}`, test: r => r.tags[ver] === targetHash },
+            { label: `Тег ${ver} отправлен на origin`, test: r => r.remoteTags[ver] === targetHash }
+          ]
+        };
+      }
+    },
+
+    // ---------- TIER 3: ТОЧЕЧНЫЕ ПРАВКИ ----------
+    {
+      id: 'cherry_pick_fix',
+      tier: 3,
+      build() {
+        const repo = new GitRepo();
+        const [fBase, fExp1, fFix, fExp2] = pickUnique(VOCAB.files, 4);
+        const expBranch = `exp/${pick(VOCAB.featSlugs)}`;
+        const fixMsg = pick(VOCAB.hotfixMsgs);
+        repo.seedInit({ [fBase]: 'prod' }, pick(VOCAB.initMsgs));
+        repo.seedBranch(expBranch);
+        repo.seedCheckout(expBranch);
+        repo.seedCommit({ [fExp1]: 'unstable1' }, 'wip: half-baked rewrite');
+        const fixHash = repo.seedCommit({ [fFix]: 'PATCHED_OK' }, fixMsg);
+        repo.seedCommit({ [fExp2]: 'unstable2' }, 'wip: experimental hacks');
+        repo.seedCheckout('main');
+        return {
+          tier: 3,
+          title: 'Снайперский cherry-pick',
+          desc: `Прод горит, а спасительный коммит <code>${fixMsg}</code> застрял в сырой ветке <code>${expBranch}</code> среди экспериментального мусора. Перенеси на <code>main</code> <b>только этот один коммит</b>.`,
+          par: 1,
+          repo,
+          hints: [
+            `Найди хэш коммита на графе (или через <code>git log --all</code>) и выполни <code>git cherry-pick &lt;hash&gt;</code>.`,
+            `<code>git cherry-pick ${fixHash}</code>`
+          ],
+          checks: [
+            { label: `HEAD на ветке main`, test: r => r.currentBranch() === 'main' },
+            { label: `В main есть фикс в ${fFix}`, test: r => r.headTree()[fFix] === 'PATCHED_OK' },
+            { label: `Экспериментальные файлы (${fExp1}, ${fExp2}) НЕ попали в main`, test: r => !r.headTree()[fExp1] && !r.headTree()[fExp2] }
+          ]
+        };
+      }
+    },
+    {
+      id: 'amend_forgot',
+      tier: 3,
+      build() {
+        const repo = new GitRepo();
+        const [f1, fFeat, fForgotten] = pickUnique(VOCAB.files, 3);
+        const branch = `feat/${pick(VOCAB.featSlugs)}`;
+        repo.seedInit({ [f1]: 'v1' }, pick(VOCAB.initMsgs));
+        repo.seedBranch(branch);
+        repo.seedCheckout(branch);
+        const beforeC = repo.headCommit();
+        repo.seedCommit({ [fFeat]: 'done' }, `feat: implement ${branch}`);
+        repo.working[fForgotten] = 'unit_tests_pass=true';
+        return {
+          tier: 3,
+          title: 'Забытый файл в --amend',
+          desc: `Ты только что закоммитил фичу в <code>${branch}</code>, но забыл добавить <code>${fForgotten}</code>. Докинь его в <b>последний коммит</b>, не плодя лишних коммитов в истории.`,
+          par: 2,
+          repo,
+          hints: [
+            `Добавь файл через <code>git add ${fForgotten}</code>, затем обнови последний коммит флагом <code>--amend --no-edit</code>.`,
+            `<code>git add ${fForgotten} && git commit --amend --no-edit</code>`
+          ],
+          checks: [
+            { label: `${fForgotten} попал в HEAD ветки ${branch}`, test: r => r.currentBranch() === branch && r.headTree()[fForgotten] === 'unit_tests_pass=true' && r.headTree()[fFeat] === 'done' },
+            { label: `Остался ровно 1 коммит поверх ${beforeC}`, test: r => r.commits[r.headCommit()]?.parents[0] === beforeC }
+          ]
+        };
+      }
+    },
+    {
+      id: 'safe_revert',
+      tier: 3,
+      build() {
+        const repo = new GitRepo();
+        const [fBase, fBug, fGood] = pickUnique(VOCAB.files, 3);
+        const bugMsg = pick(VOCAB.bugMsgs);
+        repo.seedInit({ [fBase]: 'stable', [fBug]: 'safe_v1' }, pick(VOCAB.initMsgs));
+        const bugHash = repo.seedCommit({ [fBug]: 'BROKEN_PROD' }, bugMsg);
+        repo.seedCommit({ [fGood]: 'good_feature' }, pick(VOCAB.normalMsgs));
+        repo.seedSyncRemote('main');
+        return {
+          tier: 3,
+          title: 'Цивилизованный откат (revert)',
+          desc: `Коммит <code>${bugMsg}</code> (<code>${bugHash}</code>) уже улетел на <code>origin/main</code> и роняет прод. Переписывать историю нельзя! Откати баг новым компенсирующим коммитом и запушь на <code>origin</code>.`,
+          par: 2,
+          repo,
+          hints: [
+            `Используй <code>git revert ${bugHash}</code> — он создаст обратный коммит поверх текущего HEAD, затем <code>git push</code>.`,
+            `<code>git revert ${bugHash} && git push</code>`
+          ],
+          checks: [
+            { label: `Баг в ${fBug} откачен до 'safe_v1'`, test: r => r.headTree()[fBug] === 'safe_v1' },
+            { label: `Полезная фича ${fGood} сохранена`, test: r => r.headTree()[fGood] === 'good_feature' },
+            { label: `История не переписана (${bugHash} остался предком)`, test: r => r.isAncestor(bugHash, r.branches['main']) },
+            { label: `Откат отправлен на origin/main`, test: r => r.remoteBranches['main'] === r.branches['main'] }
+          ]
+        };
+      }
+    },
+
+    // ---------- TIER 4: REBASE И RESET ----------
+    {
+      id: 'rebase_linear',
+      tier: 4,
+      build() {
+        const repo = new GitRepo();
+        const [fBase, fM1, fM2, fF1, fF2] = pickUnique(VOCAB.files, 5);
+        const branch = `feat/${pick(VOCAB.featSlugs)}`;
+        repo.seedInit({ [fBase]: 'v1' }, pick(VOCAB.initMsgs));
+        repo.seedBranch(branch);
+        repo.seedCommit({ [fM1]: 'm1' }, pick(VOCAB.normalMsgs));
+        const mainTip = repo.seedCommit({ [fM2]: 'm2' }, pick(VOCAB.normalMsgs));
+        repo.seedCheckout(branch);
+        repo.seedCommit({ [fF1]: 'f1' }, `feat: step 1`);
+        repo.seedCommit({ [fF2]: 'f2' }, `feat: step 2`);
+        return {
+          tier: 4,
+          title: 'Линейная история через rebase',
+          desc: `Пока ты пилил <code>${branch}</code>, ветка <code>main</code> убежала вперёд. Перебазируй <code>${branch}</code> поверх свежего <code>main</code> без мердж-коммитов.`,
+          par: 1,
+          repo,
+          hints: [
+            `Находясь на <code>${branch}</code>, просто выполни <code>git rebase main</code>.`,
+            `<code>git rebase main</code>`
+          ],
+          checks: [
+            { label: `HEAD на ${branch}, а main — прямой предок`, test: r => r.currentBranch() === branch && r.isAncestor(mainTip, r.branches[branch]) },
+            { label: `Все файлы фичи (${fF1}, ${fF2}) и main на месте`, test: r => r.headTree()[fF1] === 'f1' && r.headTree()[fF2] === 'f2' && r.headTree()[fM2] === 'm2' },
+            { label: `Нет merge-коммитов между main и ${branch}`, test: r => {
+              let cur = r.branches[branch];
+              while (cur && cur !== mainTip) {
+                const c = r.commits[cur];
+                if (!c || c.parents.length > 1) return false;
+                cur = c.parents[0];
+              }
+              return cur === mainTip;
+            }}
+          ]
+        };
+      }
+    },
+    {
+      id: 'wrong_branch_rescue',
+      tier: 4,
+      build() {
+        const repo = new GitRepo();
+        const [fBase, f1, f2] = pickUnique(VOCAB.files, 3);
+        const branch = `feat/${pick(VOCAB.featSlugs)}`;
+        repo.seedInit({ [fBase]: 'prod' }, pick(VOCAB.initMsgs));
+        const originTip = repo.headCommit();
+        repo.seedSyncRemote('main');
+        repo.seedCommit({ [f1]: 'accidental1' }, 'feat: part 1');
+        const tip = repo.seedCommit({ [f2]: 'accidental2' }, 'feat: part 2');
+        return {
+          tier: 4,
+          title: 'Коммиты не в ту ветку',
+          desc: `Упс! Два коммита по ошибке легли прямо в <code>main</code> поверх <code>origin/main</code>. Перенеси их в новую ветку <code>${branch}</code>, верни <code>main</code> назад на <code>origin/main</code> и перейди на <code>${branch}</code>.`,
+          par: 3,
+          repo,
+          hints: [
+            `Создай ветку на текущем коммите (<code>git branch ${branch}</code>), откати main (<code>git reset --hard origin/main</code>) и переключись на <code>${branch}</code>.`,
+            `<code>git branch ${branch} && git reset --hard origin/main && git checkout ${branch}</code>`
+          ],
+          checks: [
+            { label: `Ветка main возвращена на origin/main (${originTip})`, test: r => r.branches['main'] === originTip },
+            { label: `Ветка ${branch} содержит оба коммита (${f1}, ${f2})`, test: r => {
+              const t = r.commits[r.branches[branch]]?.tree;
+              return t && t[f1] === 'accidental1' && t[f2] === 'accidental2';
+            }},
+            { label: `HEAD переключён на ${branch}`, test: r => r.currentBranch() === branch }
+          ]
+        };
+      }
+    },
+    {
+      id: 'squash_wip',
+      tier: 4,
+      build() {
+        const repo = new GitRepo();
+        const [fBase, f1, f2] = pickUnique(VOCAB.files, 3);
+        const branch = `feat/${pick(VOCAB.featSlugs)}`;
+        const wips = pickUnique(VOCAB.wipMsgs, 3);
+        repo.seedInit({ [fBase]: 'base' }, pick(VOCAB.initMsgs));
+        const mainTip = repo.headCommit();
+        repo.seedBranch(branch);
+        repo.seedCheckout(branch);
+        repo.seedCommit({ [f1]: 'draft' }, wips[0]);
+        repo.seedCommit({ [f1]: 'final_v1' }, wips[1]);
+        repo.seedCommit({ [f2]: 'helper_ok' }, wips[2]);
+        return {
+          tier: 4,
+          title: 'Схлопывание мусорных WIP-коммитов',
+          desc: `Ветка <code>${branch}</code> засрана тремя WIP-коммитами. Схлопни их в <b>ровно один</b> чистый коммит поверх <code>main</code>, не потеряв финальный код в <code>${f1}</code> и <code>${f2}</code>.`,
+          par: 2,
+          repo,
+          hints: [
+            `Мягкий сброс сохранит все изменения сразу в индексе: <code>git reset --soft main</code> (или <code>HEAD~3</code>), затем сделай один <code>git commit -m "..."</code>.`,
+            `<code>git reset --soft main && git commit -m "feat: clean implementation"</code>`
+          ],
+          checks: [
+            { label: `HEAD на ${branch} с родителем ровно main (${mainTip})`, test: r => r.currentBranch() === branch && r.commits[r.headCommit()]?.parents[0] === mainTip },
+            { label: `Финальный код ${f1} и ${f2} сохранён`, test: r => r.headTree()[f1] === 'final_v1' && r.headTree()[f2] === 'helper_ok' }
+          ]
+        };
+      }
+    },
+
+    // ---------- TIER 5: КОНФЛИКТЫ И REMOTE ----------
+    {
+      id: 'merge_conflict',
+      tier: 5,
+      build() {
+        const repo = new GitRepo();
+        const fConf = pick(VOCAB.files);
+        const branch = `fix/${pick(VOCAB.fixSlugs)}`;
+        const keepSide = Math.random() > 0.5 ? 'theirs' : 'ours';
+        const ourVal = 'timeout=5000 // main';
+        const theirVal = `timeout=1500 // ${branch}`;
+        const expectedVal = keepSide === 'ours' ? ourVal : theirVal;
+
+        repo.seedInit({ [fConf]: 'timeout=3000' }, pick(VOCAB.initMsgs));
+        repo.seedBranch(branch);
+        repo.seedCheckout(branch);
+        const featTip = repo.seedCommit({ [fConf]: theirVal }, `fix: tune timeout in ${branch}`);
+        repo.seedCheckout('main');
+        repo.seedCommit({ [fConf]: ourVal }, 'chore: bump timeout on main');
+        return {
+          tier: 5,
+          title: 'Разрули конфликт слияния',
+          desc: `Ветки <code>main</code> и <code>${branch}</code> обе правили <code>${fConf}</code>. Влей <code>${branch}</code> в <code>main</code>, при конфликте выбери версию <b>${keepSide === 'ours' ? 'текущей ветки main (--ours)' : `ветки ${branch} (--theirs)`}</b> и заверши merge-коммит.`,
+          par: 4,
+          repo,
+          hints: [
+            `Выполни <code>git merge ${branch}</code>, затем <code>git checkout --${keepSide} ${fConf}</code>, далее <code>git add ${fConf}</code> и <code>git commit</code>.`,
+            `<code>git merge ${branch} && git checkout --${keepSide} ${fConf} && git add ${fConf} && git commit</code>`
+          ],
+          checks: [
+            { label: `${branch} влита в main (merge-коммит завершён)`, test: r => r.currentBranch() === 'main' && r.isAncestor(featTip, r.branches['main']) && !r.merging },
+            { label: `В ${fConf} оставлена нужная версия (${keepSide})`, test: r => r.headTree()[fConf] === expectedVal },
+            { label: `Нет незакрытых конфликтов`, test: r => Object.keys(r.conflicts).length === 0 }
+          ]
+        };
+      }
+    },
+    {
+      id: 'remote_rebase_sync',
+      tier: 5,
+      build() {
+        const repo = new GitRepo();
+        const [fBase, fTeam, fMine] = pickUnique(VOCAB.files, 3);
+        repo.seedInit({ [fBase]: 'v1' }, pick(VOCAB.initMsgs));
+        const baseHash = repo.headCommit();
+        // Simulate teammate pushing to remote server while we worked locally
+        const teamCommitId = repo._createCommit([baseHash], 'feat: teammate hotfix', { [fBase]: 'v1', [fTeam]: 'from_teammate' });
+        repo.remoteBranches['main'] = teamCommitId;
+        repo.remotes['main'] = baseHash; // local doesn't even know yet until fetch/pull!
+        repo.seedCommit({ [fMine]: 'my_local_work' }, 'feat: my feature');
+        return {
+          tier: 5,
+          title: 'Отклонённый push: синхронизация с origin',
+          desc: `Пока ты коммитил в <code>main</code>, коллега уже запушил свой коммит на <code>origin/main</code>. Подтяни его изменения <b>через rebase</b> (без merge-пузыря) и запушь свой <code>main</code> на сервер.`,
+          par: 2,
+          repo,
+          hints: [
+            `Сделай <code>git pull --rebase</code> (или <code>git fetch && git rebase origin/main</code>), затем <code>git push</code>.`,
+            `<code>git pull --rebase && git push</code>`
+          ],
+          checks: [
+            { label: `Коммит коллеги (${fTeam}) и твой (${fMine}) оба в main`, test: r => r.headTree()[fTeam] === 'from_teammate' && r.headTree()[fMine] === 'my_local_work' },
+            { label: `История линейная (нет merge-коммитов)`, test: r => {
+              let cur = r.branches['main'];
+              while (cur && cur !== teamCommitId) {
+                const c = r.commits[cur];
+                if (!c || c.parents.length > 1) return false;
+                cur = c.parents[0];
+              }
+              return cur === teamCommitId;
+            }},
+            { label: `origin/main обновлён твоим push`, test: r => r.remoteBranches['main'] === r.branches['main'] }
+          ]
+        };
+      }
+    },
+    {
+      id: 'detached_head_rescue',
+      tier: 5,
+      build() {
+        const repo = new GitRepo();
+        const [fBase, fLost1, fLost2] = pickUnique(VOCAB.files, 3);
+        const branch = `fix/${pick(VOCAB.fixSlugs)}`;
+        repo.seedInit({ [fBase]: 'v1' }, pick(VOCAB.initMsgs));
+        const mainH = repo.headCommit();
+        repo.HEAD = { type: 'detached', commit: mainH };
+        repo.seedCommit({ [fLost1]: 'saved_1' }, 'fix: step 1 in detached');
+        const tip = repo.seedCommit({ [fLost2]: 'saved_2' }, 'fix: step 2 in detached');
+        return {
+          tier: 5,
+          title: 'Спасение из Detached HEAD',
+          desc: `Ой: ты накоммитил два важных фикса, находясь в <code>detached HEAD</code>! Если сейчас переключиться на <code>main</code>, они повиснут в воздухе. Привяжи текущую точку к новой ветке <code>${branch}</code>.`,
+          par: 1,
+          repo,
+          hints: [
+            `Создай ветку прямо здесь и перейди на неё: <code>git checkout -b ${branch}</code> (или <code>git switch -c ${branch}</code>).`,
+            `<code>git checkout -b ${branch}</code>`
+          ],
+          checks: [
+            { label: `HEAD привязан к ветке ${branch} (не detached)`, test: r => r.HEAD.type === 'branch' && r.HEAD.ref === branch },
+            { label: `Ветка ${branch} сохранила оба коммита (${tip})`, test: r => r.branches[branch] === tip }
+          ]
+        };
+      }
+    },
+
+    // ---------- TIER 6: GIT-МАГИЯ ----------
+    {
+      id: 'reflog_necromancy',
+      tier: 6,
+      build() {
+        const repo = new GitRepo();
+        const [fBase, fGold] = pickUnique(VOCAB.files, 2);
+        repo.seedInit({ [fBase]: 'v1' }, pick(VOCAB.initMsgs));
+        const safe = repo.seedCommit({ [fBase]: 'v2' }, pick(VOCAB.normalMsgs));
+        const lostHash = repo.seedCommit({ [fGold]: 'CRITICAL_ALGORITHM_V9' }, 'feat: 3 days of work');
+        // Simulate accidental reset --hard
+        repo._setHeadCommit(safe, 'reset: moving to HEAD~1');
+        repo.working = deepClone(repo.commits[safe].tree);
+        repo.index = deepClone(repo.commits[safe].tree);
+        return {
+          tier: 6,
+          title: 'Некромантия через reflog',
+          desc: `Джуниор в панике прописал <code>git reset --hard HEAD~1</code> и снёс коммит с <code>${fGold}</code>! На графе его больше нет, но Git всё помнит. Найди потерянный коммит в <code>reflog</code> и верни его на <code>main</code>.`,
+          par: 1,
+          repo,
+          hints: [
+            `Посмотри историю перемещений HEAD через <code>git reflog</code>, найди хэш коммита "3 days of work" и сделай <code>git reset --hard &lt;hash&gt;</code> (или <code>HEAD@{1}</code>).`,
+            `<code>git reset --hard ${lostHash}</code>`
+          ],
+          checks: [
+            { label: `HEAD на ветке main`, test: r => r.currentBranch() === 'main' },
+            { label: `Файл ${fGold} воскрешён в main`, test: r => r.headTree()[fGold] === 'CRITICAL_ALGORITHM_V9' }
+          ]
+        };
+      }
+    },
+    {
+      id: 'rebase_onto_transplant',
+      tier: 6,
+      build() {
+        const repo = new GitRepo();
+        const [fBase, fLeg, fSub1, fSub2, fMain2] = pickUnique(VOCAB.files, 5);
+        const legBranch = 'feat/legacy-dead';
+        const subBranch = `feat/${pick(VOCAB.featSlugs)}`;
+        repo.seedInit({ [fBase]: 'base' }, pick(VOCAB.initMsgs));
+        repo.seedBranch(legBranch);
+        repo.seedCommit({ [fMain2]: 'fresh_main' }, pick(VOCAB.normalMsgs));
+        const mainTip = repo.headCommit();
+
+        repo.seedCheckout(legBranch);
+        const legTip = repo.seedCommit({ [fLeg]: 'DO_NOT_SHIP' }, 'feat: deprecated legacy code');
+        repo.seedBranch(subBranch);
+        repo.seedCheckout(subBranch);
+        repo.seedCommit({ [fSub1]: 'sub_ok_1' }, 'feat: new module part 1');
+        repo.seedCommit({ [fSub2]: 'sub_ok_2' }, 'feat: new module part 2');
+
+        return {
+          tier: 6,
+          title: 'Пересадка ветки: rebase --onto',
+          desc: `Ветка <code>${subBranch}</code> была отпочкована от <code>${legBranch}</code>, но легаси-ветку отменили! Пересади <b>только коммиты <code>${subBranch}</code></b> прямо поверх <code>main</code> — код из <code>${legBranch}</code> (<code>${fLeg}</code>) не должен попасть в <code>${subBranch}</code>.`,
+          par: 1,
+          repo,
+          hints: [
+            `Классика: <code>git rebase --onto &lt;куда&gt; &lt;от_чего_отрезать&gt; &lt;какую_ветку&gt;</code>.`,
+            `<code>git rebase --onto main ${legBranch} ${subBranch}</code>`
+          ],
+          checks: [
+            { label: `main является предком ${subBranch}`, test: r => r.isAncestor(mainTip, r.branches[subBranch]) },
+            { label: `Коммиты ${subBranch} (${fSub1}, ${fSub2}) перенесены`, test: r => {
+              const t = r.commits[r.branches[subBranch]]?.tree;
+              return t && t[fSub1] === 'sub_ok_1' && t[fSub2] === 'sub_ok_2';
+            }},
+            { label: `Легаси-код (${fLeg}) отрезан`, test: r => !r.commits[r.branches[subBranch]]?.tree[fLeg] && !r.isAncestor(legTip, r.branches[subBranch]) }
+          ]
+        };
+      }
+    },
+    {
+      id: 'combo_incident',
+      tier: 6,
+      build() {
+        const repo = new GitRepo();
+        const [fBase, fWip, fFix, fNoise] = pickUnique(VOCAB.files, 4);
+        const featBranch = `feat/${pick(VOCAB.featSlugs)}`;
+        const expBranch = `hotfix/${pick(VOCAB.fixSlugs)}`;
+        const ver = `v${2 + rand(4)}.${rand(9)}.1`;
+        const fixMsg = pick(VOCAB.hotfixMsgs);
+
+        repo.seedInit({ [fBase]: 'v1', [fWip]: 'old' }, pick(VOCAB.initMsgs));
+        repo.seedSyncRemote('main');
+        repo.seedBranch(expBranch);
+        repo.seedBranch(featBranch);
+
+        repo.seedCheckout(expBranch);
+        repo.seedCommit({ [fNoise]: 'noise' }, 'chore: unrelated debug');
+        const fixHash = repo.seedCommit({ [fFix]: 'PROD_SAVED' }, fixMsg);
+
+        repo.seedCheckout(featBranch);
+        repo.working[fWip] = 'my_unfinished_wip';
+
+        return {
+          tier: 6,
+          title: 'Боевой инцидент (Комбо)',
+          desc: `У тебя незакоммиченный WIP в <code>${featBranch}</code>, а прод требует срочный фикс <code>${fixMsg}</code> из <code>${expBranch}</code>! Спрячь WIP в stash, переключись на <code>main</code>, забери фикс через <code>cherry-pick</code>, поставь тег <code>${ver}</code> и запушь <code>main</code> с тегом на <code>origin</code>.`,
+          par: 5,
+          repo,
+          hints: [
+            `Шаги: <code>stash</code> -> <code>checkout main</code> -> <code>cherry-pick ${fixHash}</code> -> <code>tag ${ver}</code> -> <code>push --tags</code>.`,
+            `<code>git stash && git checkout main && git cherry-pick ${fixHash} && git tag ${ver} && git push --tags</code>`
+          ],
+          checks: [
+            { label: `WIP сохранён в stash (не потерян)`, test: r => r.stash.length >= 1 },
+            { label: `Фикс ${fFix} в main без лишнего ${fNoise}`, test: r => r.commits[r.branches['main']]?.tree[fFix] === 'PROD_SAVED' && !r.commits[r.branches['main']]?.tree[fNoise] },
+            { label: `Тег ${ver} стоит на main и запушен с main на origin`, test: r => r.remoteBranches['main'] === r.branches['main'] && r.remoteTags[ver] === r.branches['main'] }
+          ]
+        };
+      }
+    }
+  ];
+
+  // ==================== APP STATE & PERSISTENCE ====================
+  const RANKS = [
+    { min: 0, name: 'Стажёр' },
+    { min: 6, name: 'Джун' },
+    { min: 15, name: 'Мидл' },
+    { min: 28, name: 'Сеньор' },
+    { min: 45, name: 'Тимлид' },
+    { min: 65, name: 'Архитектор' },
+    { min: 90, name: 'Git-Бог' }
+  ];
+
+  let profile = { stars: 0, solved: 0, streak: 0 };
+  try {
+    const saved = localStorage.getItem('gitops_profile_v1');
+    if (saved) profile = { ...profile, ...JSON.parse(saved) };
+  } catch (_) {}
+
+  function saveProfile() {
+    try { localStorage.setItem('gitops_profile_v1', JSON.stringify(profile)); } catch (_) {}
+  }
+
+  let selectedTier = 'auto';
+  let lastGenId = null;
+  let mission = null;
+  let initialRepoJSON = null;
+  let repo = null;
+  let mutatedCmdCount = 0;
+  let hintsUsed = 0;
+  let cmdHistory = [];
+  let histIdx = -1;
+
+  function getAutoTier() {
+    if (profile.stars < 5) return 1;
+    if (profile.stars < 12) return 2;
+    if (profile.stars < 22) return 3;
+    if (profile.stars < 35) return 4;
+    if (profile.stars < 50) return 5;
+    return 6;
+  }
+
+  function startNewMission(tierOverride = null) {
+    const t = tierOverride || (selectedTier === 'auto' ? getAutoTier() : parseInt(selectedTier, 10));
+    let pool = GENERATORS.filter(g => g.tier === t);
+    if (pool.length > 1) pool = pool.filter(g => g.id !== lastGenId);
+    const gen = pick(pool);
+    lastGenId = gen.id;
+
+    mission = gen.build();
+    mission.completed = false;
+    repo = mission.repo;
+    initialRepoJSON = repo.toJSON();
+    mutatedCmdCount = 0;
+    hintsUsed = 0;
+
+    clearTerminal();
+    appendLog(`=== Новая задача [T${mission.tier}]: ${mission.title} ===`, 'log-dim');
+    appendLog(`Подсказка: введи git status или тапай по кнопкам ниже.`, 'log-dim');
+    renderAll();
+  }
+
+  function resetCurrentMission() {
+    if (!initialRepoJSON) return;
+    repo = GitRepo.fromJSON(initialRepoJSON);
+    mission.completed = false;
+    mutatedCmdCount = 0;
+    clearTerminal();
+    appendLog('↺ Задача сброшена к исходному состоянию.', 'log-warn');
+    renderAll();
+  }
+
+  // ==================== SVG DAG RENDERER ====================
+  const LANE_COLORS = ['#58a6ff', '#3fb950', '#bc8cff', '#e3b341', '#f778ba', '#ff7b72'];
+
+  function renderDAG() {
+    const svg = document.getElementById('dagSvg');
+    const scroll = document.getElementById('graphScroll');
+
+    // Collect reachable commits
+    const reachable = new Set();
+    const seeds = [
+      repo.headCommit(),
+      ...Object.values(repo.branches),
+      ...Object.values(repo.remotes),
+      ...Object.values(repo.tags)
+    ].filter(Boolean);
+    const q = [...seeds];
+    while (q.length) {
+      const h = q.shift();
+      if (!h || reachable.has(h) || !repo.commits[h]) continue;
+      reachable.add(h);
+      repo.commits[h].parents.forEach(p => q.push(p));
+    }
+
+    const commits = [...reachable].map(h => repo.commits[h]).sort((a, b) => a.ts - b.ts);
+    if (!commits.length) { svg.innerHTML = ''; return; }
+
+    // Depth (X)
+    const depth = {};
+    commits.forEach(c => {
+      if (!c.parents.length) depth[c.id] = 0;
+      else depth[c.id] = Math.max(...c.parents.map(p => (depth[p] ?? 0) + 1));
+    });
+
+    // Lane (Y)
+    const lane = {};
+    const assignChain = (startHash, laneIdx) => {
+      let cur = startHash;
+      while (cur && reachable.has(cur) && lane[cur] === undefined) {
+        lane[cur] = laneIdx;
+        cur = repo.commits[cur]?.parents[0];
+      }
+    };
+
+    let nextLane = 0;
+    if (repo.branches['main']) assignChain(repo.branches['main'], nextLane++);
+    else if (repo.remotes['main']) assignChain(repo.remotes['main'], nextLane++);
+
+    Object.keys(repo.branches).sort().forEach(b => {
+      if (b === 'main') return;
+      if (lane[repo.branches[b]] === undefined) assignChain(repo.branches[b], nextLane++);
+    });
+    Object.keys(repo.remotes).sort().forEach(b => {
+      if (lane[repo.remotes[b]] === undefined) assignChain(repo.remotes[b], nextLane++);
+    });
+    if (repo.headCommit() && lane[repo.headCommit()] === undefined) assignChain(repo.headCommit(), nextLane++);
+    commits.forEach(c => { if (lane[c.id] === undefined) lane[c.id] = nextLane++; });
+
+    // Resolve (depth, lane) overlaps
+    const occupied = new Set();
+    commits.forEach(c => {
+      while (occupied.has(`${depth[c.id]}:${lane[c.id]}`)) lane[c.id]++;
+      occupied.add(`${depth[c.id]}:${lane[c.id]}`);
+    });
+
+    const maxDepth = Math.max(...Object.values(depth));
+    const maxLane = Math.max(...Object.values(lane));
+    const stepX = 82;
+    const padX = 44;
+    const laneH = maxLane === 0 ? 0 : Math.min(38, 72 / maxLane);
+    const baseY = maxLane === 0 ? 68 : 42;
+
+    const width = Math.max(scroll.clientWidth || 340, padX * 2 + maxDepth * stepX + 56);
+    const height = 132;
+    svg.setAttribute('width', width);
+    svg.setAttribute('height', height);
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+    const pos = {};
+    commits.forEach(c => {
+      pos[c.id] = { x: padX + depth[c.id] * stepX, y: baseY + lane[c.id] * laneH };
+    });
+
+    let html = '';
+
+    // Edges
+    commits.forEach(c => {
+      const to = pos[c.id];
+      c.parents.forEach((pId, pIdx) => {
+        const from = pos[pId];
+        if (!from) return;
+        const col = LANE_COLORS[(pIdx === 0 ? lane[c.id] : lane[pId]) % LANE_COLORS.length];
+        const midX = (from.x + to.x) / 2;
+        html += `<path d="M${from.x},${from.y} C${midX},${from.y} ${midX},${to.y} ${to.x},${to.y}" fill="none" stroke="${col}" stroke-width="2.4" stroke-opacity="0.72"/>`;
+      });
+    });
+
+    // Collect labels per commit
+    const labels = {};
+    const addLabel = (h, text, bg, fg) => {
+      if (!h) return;
+      if (!labels[h]) labels[h] = [];
+      labels[h].push({ text, bg, fg });
+    };
+
+    const headH = repo.headCommit();
+    if (repo.HEAD.type === 'detached') {
+      addLabel(headH, 'HEAD!', '#f85149', '#fff');
+    }
+    Object.entries(repo.branches).forEach(([b, h]) => {
+      const isCur = repo.HEAD.type === 'branch' && repo.HEAD.ref === b;
+      addLabel(h, isCur ? `*${b}` : b, isCur ? '#238636' : '#1f324d', isCur ? '#fff' : '#79c0ff');
+    });
+    Object.entries(repo.remotes).forEach(([b, h]) => {
+      addLabel(h, `origin/${b}`, '#2b2042', '#d2a8ff');
+    });
+    Object.entries(repo.tags).forEach(([t, h]) => {
+      addLabel(h, `🏷${t}`, '#3d2e10', '#f2cc60');
+    });
+
+    // Nodes
+    commits.forEach(c => {
+      const { x, y } = pos[c.id];
+      const col = LANE_COLORS[lane[c.id] % LANE_COLORS.length];
+      const isHead = c.id === headH;
+      html += `<g class="dag-node" data-hash="${c.id}" style="cursor:pointer">`;
+      if (isHead) {
+        html += `<circle cx="${x}" cy="${y}" r="14" fill="none" stroke="${col}" stroke-width="2" stroke-opacity="0.45" stroke-dasharray="3 2"/>`;
+      }
+      html += `<circle cx="${x}" cy="${y}" r="9.5" fill="#0d131f" stroke="${col}" stroke-width="2.6"/>`;
+      html += `<text x="${x}" y="${y + 21}" text-anchor="middle" fill="#8b9bb4" font-family="monospace" font-size="9.5">${c.id}</text>`;
+
+      // Ref pills above node
+      const lbls = labels[c.id] || [];
+      lbls.slice(0, 3).forEach((lb, idx) => {
+        const ly = y - 16 - idx * 15;
+        const txt = lb.text.length > 15 ? lb.text.slice(0, 14) + '…' : lb.text;
+        const bw = txt.length * 5.8 + 10;
+        html += `<rect x="${x - bw / 2}" y="${ly - 10}" width="${bw}" height="13" rx="4" fill="${lb.bg}"/>`;
+        html += `<text x="${x}" y="${ly - 0.5}" text-anchor="middle" fill="${lb.fg}" font-family="monospace" font-size="8.8" font-weight="700">${esc(txt)}</text>`;
+      });
+      html += `</g>`;
+    });
+
+    svg.innerHTML = html;
+
+    // Click to insert hash
+    svg.querySelectorAll('.dag-node').forEach(node => {
+      node.addEventListener('click', () => {
+        const h = node.getAttribute('data-hash');
+        const c = repo.commits[h];
+        insertToken(h);
+        showToast(`${h}: ${c ? c.message : ''}`);
+      });
+    });
+
+    // Auto-scroll towards HEAD
+    if (headH && pos[headH]) {
+      scroll.scrollLeft = Math.max(0, pos[headH].x - scroll.clientWidth * 0.65);
+    }
+  }
+
+  // ==================== UI RENDERING ====================
+  function renderHeader() {
+    document.getElementById('totalStars').textContent = profile.stars;
+    document.getElementById('streakCount').textContent = profile.streak;
+    let rank = RANKS[0].name;
+    for (const r of RANKS) if (profile.stars >= r.min) rank = r.name;
+    document.getElementById('rankBadge').textContent = rank;
+  }
+
+  function renderStatusPills() {
+    const el = document.getElementById('repoStatusPills');
+    const st = repo.getStatus();
+    const pills = [];
+    const headTxt = repo.HEAD.type === 'branch' ? `⎇ ${repo.HEAD.ref}` : `⚠ DETACHED ${repo.HEAD.commit}`;
+    pills.push(`<span class="status-pill" data-run="git status" style="color:var(--cyan)">${esc(headTxt)}</span>`);
+    if (st.conflicts.length) pills.push(`<span class="status-pill conflict" data-run="git status">⚡ Конфликт: ${st.conflicts.length}</span>`);
+    if (st.staged.length) pills.push(`<span class="status-pill staged" data-run="git status">+ Stage: ${st.staged.length}</span>`);
+    if (st.unstaged.length || st.untracked.length) {
+      pills.push(`<span class="status-pill dirty" data-run="git status">✎ Dirty: ${st.unstaged.length + st.untracked.length}</span>`);
+    }
+    if (repo.stash.length) pills.push(`<span class="status-pill stash" data-run="git stash list">📦 Stash: ${repo.stash.length}</span>`);
+    if (!st.conflicts.length && !st.staged.length && !st.unstaged.length && !st.untracked.length) {
+      pills.push(`<span class="status-pill clean" data-run="git status">✓ Clean</span>`);
+    }
+    el.innerHTML = pills.join('');
+    el.querySelectorAll('.status-pill').forEach(p => {
+      p.addEventListener('click', () => runCommandLine(p.getAttribute('data-run')));
+    });
+  }
+
+  function renderMission() {
+    document.getElementById('missionTierTag').textContent = `T${mission.tier}`;
+    document.getElementById('missionTitle').textContent = mission.title;
+    document.getElementById('missionDesc').innerHTML = mission.desc;
+    document.getElementById('parInfo').textContent = `Пар: ≤ ${mission.par + 1} ком. для ★★★`;
+    document.getElementById('cmdCounter').textContent = `Ходов: ${mutatedCmdCount}`;
+
+    const checksEl = document.getElementById('missionChecks');
+    let allDone = true;
+    checksEl.innerHTML = mission.checks.map(ch => {
+      const ok = !!ch.test(repo);
+      if (!ok) allDone = false;
+      return `<div class="check-item ${ok ? 'done' : ''}"><span class="check-dot">${ok ? '✓' : '○'}</span><span>${esc(ch.label)}</span></div>`;
+    }).join('');
+
+    if (allDone && !mission.completed) {
+      onMissionComplete();
+    }
+  }
+
+  function renderQuickChips() {
+    const bar = document.getElementById('chipsBar');
+    const st = repo.getStatus();
+    const chips = [];
+
+    // Context-aware chips first!
+    if (st.conflicts.length) {
+      chips.push({ label: '--ours', val: '--ours ', cls: 'ctx-cmd' });
+      chips.push({ label: '--theirs', val: '--theirs ', cls: 'ctx-cmd' });
+    }
+    const dirtyFiles = [...new Set([...st.conflicts, ...st.unstaged.map(x => x.file), ...st.untracked, ...st.staged.map(x => x.file)])];
+    dirtyFiles.slice(0, 3).forEach(f => chips.push({ label: f, val: f + ' ', cls: 'ctx-file' }));
+
+    Object.keys(repo.branches).slice(0, 4).forEach(b => chips.push({ label: b, val: b + ' ', cls: 'ctx-branch' }));
+
+    // Handy git templates
+    const templates = [
+      { label: 'git status', val: 'git status', exec: true },
+      { label: 'git log', val: 'git log --all', exec: true },
+      { label: 'git add ', val: 'git add ' },
+      { label: 'git commit -m ""', val: 'git commit -m "fix"' },
+      { label: 'git checkout ', val: 'git checkout ' },
+      { label: '-b ', val: '-b ' },
+      { label: 'git merge ', val: 'git merge ' },
+      { label: 'git rebase ', val: 'git rebase ' },
+      { label: 'git cherry-pick ', val: 'git cherry-pick ' },
+      { label: 'git reset ', val: 'git reset ' },
+      { label: 'git restore --staged ', val: 'git restore --staged ' },
+      { label: 'git stash', val: 'git stash' },
+      { label: 'git reflog', val: 'git reflog', exec: true },
+      { label: 'git push', val: 'git push' },
+      { label: 'git pull --rebase', val: 'git pull --rebase' },
+      { label: 'git tag ', val: 'git tag ' },
+      { label: 'git revert ', val: 'git revert ' },
+      { label: '&& ', val: '&& ' }
+    ];
+    templates.forEach(t => chips.push({ ...t, cls: t.exec ? 'ctx-cmd' : '' }));
+
+    bar.innerHTML = chips.map((c, i) =>
+      `<button class="chip ${c.cls || ''}" data-idx="${i}">${esc(c.label)}</button>`
+    ).join('');
+
+    bar.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const c = chips[parseInt(btn.getAttribute('data-idx'), 10)];
+        if (c.exec) {
+          runCommandLine(c.val);
+        } else {
+          insertToken(c.val);
+        }
+      });
+    });
+  }
+
+  function insertToken(tok) {
+    const inp = document.getElementById('cmdInput');
+    const v = inp.value;
+    const needsSpace = v.length > 0 && !v.endsWith(' ') && !tok.startsWith(' ');
+    inp.value = v + (needsSpace ? ' ' : '') + tok;
+    inp.focus();
+  }
+
+  function renderAll() {
+    renderHeader();
+    renderStatusPills();
+    renderDAG();
+    renderMission();
+    renderQuickChips();
+  }
+
+  // ==================== TERMINAL & COMMAND EXECUTION ====================
+  const termEl = document.getElementById('terminal');
+  function clearTerminal() { termEl.innerHTML = ''; }
+  function appendLog(text, cls = 'log-info', isHtml = false) {
+    const div = document.createElement('div');
+    div.className = `log-line ${cls}`;
+    if (isHtml) div.innerHTML = text;
+    else div.textContent = text;
+    termEl.appendChild(div);
+    termEl.scrollTop = termEl.scrollHeight;
+  }
+
+  function runCommandLine(raw) {
+    const line = raw.trim();
+    if (!line) return;
+
+    cmdHistory.unshift(line);
+    if (cmdHistory.length > 40) cmdHistory.pop();
+    histIdx = -1;
+
+    const br = repo.HEAD.type === 'branch' ? repo.HEAD.ref : repo.HEAD.commit;
+    appendLog(`<span class="prompt">$</span> <span class="branch">(${esc(br)})</span> ${esc(line)}`, 'log-cmd', true);
+
+    const parts = splitCommands(line);
+    let anyErr = false;
+
+    for (const part of parts) {
+      const res = repo.exec(part);
+      if (res.out === '__CLEAR__') {
+        clearTerminal();
+        continue;
+      }
+      if (res.mutated) mutatedCmdCount++;
+      if (!res.ok) {
+        appendLog(res.out, 'log-err');
+        anyErr = true;
+        playTone([180, 140], 0.08, 'sawtooth', 0.05);
+        break; // stop && chain on error
+      } else if (res.out) {
+        appendLog(res.out, res.mutated ? 'log-ok' : 'log-info');
+      }
+    }
+
+    if (!anyErr) playTone([520], 0.04, 'sine', 0.03);
+    renderAll();
+  }
+
+  // ==================== VICTORY & STARS ====================
+  function onMissionComplete() {
+    mission.completed = true;
+    let stars = 3;
+    if (mutatedCmdCount > mission.par + 3) stars -= 2;
+    else if (mutatedCmdCount > mission.par + 1) stars -= 1;
+    if (hintsUsed >= 2) stars = Math.min(stars, 1);
+    else if (hintsUsed === 1) stars = Math.min(stars, 2);
+    stars = Math.max(1, stars);
+
+    profile.stars += stars;
+    profile.solved += 1;
+    profile.streak += 1;
+    saveProfile();
+    renderHeader();
+
+    playTone([523, 659, 784, 1046], 0.09, 'triangle', 0.08);
+
+    const starsHtml = [1, 2, 3].map(i => `<span class="${i <= stars ? 'on' : 'off'}">★</span>`).join('');
+    document.getElementById('modalStars').innerHTML = starsHtml;
+    document.getElementById('modalTitle').textContent = stars === 3 ? 'Безупречно!' : stars === 2 ? 'Тикет закрыт!' : 'Затащил на опыте!';
+    document.getElementById('modalSub').textContent = pick(VOCAB.winLines);
+    document.getElementById('mStatCmds').textContent = mutatedCmdCount;
+    document.getElementById('mStatPar').textContent = `≤${mission.par + 1}`;
+    document.getElementById('mStatHints').textContent = hintsUsed;
+
+    setTimeout(() => {
+      document.getElementById('victoryModal').classList.add('open');
+    }, 260);
+  }
+
+  // ==================== EVENTS ====================
+  const inp = document.getElementById('cmdInput');
+
+  function submitInput() {
+    const val = inp.value;
+    inp.value = '';
+    runCommandLine(val);
+  }
+
+  document.getElementById('runBtn').addEventListener('click', submitInput);
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submitInput();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (cmdHistory.length && histIdx < cmdHistory.length - 1) {
+        histIdx++;
+        inp.value = cmdHistory[histIdx];
+      }
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (histIdx > 0) {
+        histIdx--;
+        inp.value = cmdHistory[histIdx];
+      } else {
+        histIdx = -1;
+        inp.value = '';
+      }
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      const parts = inp.value.split(' ');
+      const last = parts[parts.length - 1];
+      if (!last) return;
+      const candidates = [
+        ...Object.keys(repo.branches),
+        ...Object.keys(repo.working),
+        ...Object.keys(repo.tags),
+        'status', 'checkout', 'switch', 'commit', 'branch', 'merge', 'rebase', 'cherry-pick', 'revert', 'reset', 'restore', 'stash', 'reflog', 'push', 'pull', 'fetch'
+      ];
+      const match = candidates.find(c => c.startsWith(last));
+      if (match) {
+        parts[parts.length - 1] = match;
+        inp.value = parts.join(' ') + ' ';
+      }
+    }
+  });
+
+  document.getElementById('histUpBtn').addEventListener('click', () => {
+    if (!cmdHistory.length) return;
+    histIdx = (histIdx + 1) % cmdHistory.length;
+    inp.value = cmdHistory[histIdx];
+    inp.focus();
+  });
+
+  document.getElementById('hintBtn').addEventListener('click', () => {
+    const h = mission.hints[Math.min(hintsUsed, mission.hints.length - 1)];
+    hintsUsed++;
+    appendLog(`💡 Подсказка #${hintsUsed}: ${h}`, 'log-hint', true);
+    playTone([440, 390], 0.06, 'sine', 0.04);
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', resetCurrentMission);
+  document.getElementById('rerollBtn').addEventListener('click', () => {
+    profile.streak = 0;
+    saveProfile();
+    startNewMission();
+  });
+
+  document.getElementById('toggleGraphBtn').addEventListener('click', (e) => {
+    const p = document.getElementById('graphPanel');
+    p.classList.toggle('collapsed');
+    e.target.textContent = p.classList.contains('collapsed') ? 'Граф ▸' : 'Граф ▾';
+  });
+
+  document.getElementById('toggleMissionBtn').addEventListener('click', (e) => {
+    const m = document.getElementById('missionCard');
+    m.classList.toggle('collapsed');
+    e.target.textContent = m.classList.contains('collapsed') ? '▸' : '▾';
+  });
+
+  document.getElementById('tierBar').addEventListener('click', (e) => {
+    const btn = e.target.closest('.tier-btn');
+    if (!btn) return;
+    document.querySelectorAll('.tier-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedTier = btn.getAttribute('data-tier');
+    startNewMission();
+  });
+
+  document.getElementById('modalNextBtn').addEventListener('click', () => {
+    document.getElementById('victoryModal').classList.remove('open');
+    startNewMission();
+  });
+
+  document.getElementById('modalReplayBtn').addEventListener('click', () => {
+    document.getElementById('victoryModal').classList.remove('open');
+    resetCurrentMission();
+  });
+
+  document.getElementById('helpBtn').addEventListener('click', () => {
+    document.getElementById('helpModal').classList.add('open');
+  });
+  document.getElementById('closeHelpBtn').addEventListener('click', () => {
+    document.getElementById('helpModal').classList.remove('open');
+  });
+  document.getElementById('helpModal').addEventListener('click', (e) => {
+    if (e.target.id === 'helpModal') e.target.classList.remove('open');
+  });
+
+  document.getElementById('soundBtn').addEventListener('click', (e) => {
+    soundEnabled = !soundEnabled;
+    e.target.textContent = soundEnabled ? '🔊' : '🔇';
+  });
+
+  window.addEventListener('resize', () => { if (repo) renderDAG(); });
+
+  // Boot!
+  startNewMission();
+})();
+</script>
+</body>
+</html>
