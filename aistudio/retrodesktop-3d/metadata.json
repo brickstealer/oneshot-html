@@ -1,0 +1,6 @@
+{
+  "name": "Ностальгия 2003 — 3D Рабочее место и Windows XP",
+  "description": "Интерактивная 3D-симуляция лампового рабочего места начала 2000-х с физикой всех предметов, полностью функциональной Windows XP, играми, 56k dial-up интернетом и переустановкой ОС с диска.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

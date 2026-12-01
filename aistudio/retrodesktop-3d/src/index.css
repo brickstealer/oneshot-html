@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    touch-action: none;
+  }
+}
+
+/* Windows XP Luna authentic surface styling */
+.xp-font {
+  font-family: 'Tahoma', 'Segoe UI', 'Verdana', sans-serif;
+}
+
+.xp-mono {
+  font-family: 'IBM Plex Mono', 'Lucida Console', 'Courier New', monospace;
+}
+
+.xp-titlebar-active {
+  background: linear-gradient(180deg, #0997ff 0%, #0053ee 8%, #0050ee 40%, #06f 88%, #06f 93%, #005bff 95%, #003dd7 96%, #003dd7 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.xp-titlebar-inactive {
+  background: linear-gradient(180deg, #9db9eb 0%, #7a96df 10%, #7a96df 90%, #5c7bc9 100%);
+}
+
+.xp-taskbar {
+  background: linear-gradient(180deg, #3168d5 0%, #4993e6 9%, #2157d7 18%, #245edb 92%, #1941a5 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.xp-start-btn {
+  background: linear-gradient(180deg, #62c44f 0%, #3d9e2c 15%, #379227 80%, #246a18 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55), 1px 0 3px rgba(0, 0, 0, 0.45);
+}
+
+.xp-start-btn:hover {
+  background: linear-gradient(180deg, #74d461 0%, #48b035 15%, #3fa12d 80%, #2b7b1d 100%);
+}
+
+.xp-btn {
+  background: linear-gradient(180deg, #ffffff 0%, #f1efe7 50%, #e4e1d5 100%);
+  border: 1px solid #003c74;
+  box-shadow: inset 0 1px 0 #ffffff;
+  color: #111111;
+}
+
+.xp-btn:hover {
+  background: linear-gradient(180deg, #fffdf5 0%, #f5efe0 50%, #e8dfc8 100%);
+  box-shadow: inset 0 0 0 1px #f8b330;
+}
+
+.xp-btn:active {
+  background: linear-gradient(180deg, #dcd9cd 0%, #eceae0 100%);
+}
+
+.crt-scanlines {
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.055) 0px,
+    rgba(0, 0, 0, 0.055) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  pointer-events: none;
+}
+
+@keyframes crt-degauss {
+  0% { transform: scale(1) skewX(0deg); filter: hue-rotate(0deg) saturate(1); }
+  15% { transform: scale(1.03, 0.96) skewX(4deg); filter: hue-rotate(90deg) saturate(2.2); }
+  35% { transform: scale(0.97, 1.03) skewX(-3deg); filter: hue-rotate(-70deg) saturate(1.8); }
+  55% { transform: scale(1.015, 0.985) skewX(1.5deg); filter: hue-rotate(30deg) saturate(1.3); }
+  75% { transform: scale(0.995, 1.005) skewX(-0.6deg); filter: hue-rotate(-10deg) saturate(1.1); }
+  100% { transform: scale(1) skewX(0deg); filter: hue-rotate(0deg) saturate(1); }
+}
+
+.animate-degauss {
+  animation: crt-degauss 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Custom subtle scrollbars for dock and XP windows */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
