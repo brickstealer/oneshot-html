@@ -11,6 +11,7 @@
     "build:pages": "node scripts/build-pages.mjs --base-path=/oneshot-html",
     "preview": "node scripts/preview.mjs",
     "preview:pages": "node scripts/preview.mjs --base-path=/oneshot-html",
+    "zip:aistudio": "node zip-aistudio-games.mjs",
     "test": "node --test scripts/build-pages.test.mjs"
   },
   "engines": {

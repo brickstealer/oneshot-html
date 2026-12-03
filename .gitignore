@@ -4,6 +4,7 @@ node_modules/
 # Generated GitHub Pages site & build caches
 _site/
 .pages-cache/
+tmp/
 
 # Framework build outputs
 .next/

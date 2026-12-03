@@ -16,6 +16,7 @@ export const IGNORED_DIRS = new Set([
   'scripts',
   '_site',
   '.pages-cache',
+  'tmp',
   '.next',
   'out',
   'dist',
