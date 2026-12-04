@@ -36,8 +36,8 @@ export function HeroSection({
     if (!el) return;
     gsap.fromTo(
       el,
-      { opacity: 0.4, y: 12 },
-      { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out' },
+      { opacity: 0.84, y: 4 },
+      { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' },
     );
   }, [theme]);
 
@@ -169,12 +169,12 @@ export function HeroSection({
               </button>
             </div>
 
-            {/* Sculpted Floating 4-Element Switcher (Water / Fire / Air / Earth) */}
+            {/* Sculpted Floating 5-Element Switcher (single symmetrical row on mobile & desktop) */}
             <div
               role="group"
               aria-label="Переключение стихии сайта"
               data-elemental-surface="true"
-              className="floating-raft inline-flex w-fit flex-wrap items-center gap-1 rounded-xl p-1"
+              className="floating-raft grid w-full grid-cols-5 items-center gap-1 rounded-xl p-1 sm:inline-flex sm:w-fit"
             >
               <button
                 type="button"
@@ -182,14 +182,14 @@ export function HeroSection({
                 onClick={(e) =>
                   onToggleTheme('water', { x: e.clientX, y: e.clientY })
                 }
-                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-300 ${
+                className={`relative inline-flex min-h-[44px] cursor-pointer flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg px-1 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors duration-200 sm:min-h-[40px] sm:flex-row sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs ${
                   isWater
                     ? 'elemental-btn-primary shadow-sm'
                     : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 <Waves className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                Вода
+                <span>Вода</span>
               </button>
 
               <button
@@ -198,14 +198,14 @@ export function HeroSection({
                 onClick={(e) =>
                   onToggleTheme('fire', { x: e.clientX, y: e.clientY })
                 }
-                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-300 ${
+                className={`relative inline-flex min-h-[44px] cursor-pointer flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg px-1 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors duration-200 sm:min-h-[40px] sm:flex-row sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs ${
                   isFire
                     ? 'elemental-btn-primary shadow-sm'
                     : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                Огонь
+                <span>Огонь</span>
               </button>
 
               <button
@@ -214,14 +214,14 @@ export function HeroSection({
                 onClick={(e) =>
                   onToggleTheme('air', { x: e.clientX, y: e.clientY })
                 }
-                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-300 ${
+                className={`relative inline-flex min-h-[44px] cursor-pointer flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg px-1 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors duration-200 sm:min-h-[40px] sm:flex-row sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs ${
                   isAir
                     ? 'elemental-btn-primary shadow-sm'
                     : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 <Wind className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                Воздух
+                <span>Воздух</span>
               </button>
 
               <button
@@ -230,14 +230,14 @@ export function HeroSection({
                 onClick={(e) =>
                   onToggleTheme('earth', { x: e.clientX, y: e.clientY })
                 }
-                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-300 ${
+                className={`relative inline-flex min-h-[44px] cursor-pointer flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg px-1 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors duration-200 sm:min-h-[40px] sm:flex-row sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs ${
                   isEarth
                     ? 'elemental-btn-primary shadow-sm'
                     : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 <Mountain className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                Земля
+                <span>Земля</span>
               </button>
 
               <button
@@ -246,14 +246,14 @@ export function HeroSection({
                 onClick={(e) =>
                   onToggleTheme('fifth', { x: e.clientX, y: e.clientY })
                 }
-                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-300 ${
+                className={`relative inline-flex min-h-[44px] cursor-pointer flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg px-1 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors duration-200 sm:min-h-[40px] sm:flex-row sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs ${
                   isFifth
                     ? 'elemental-btn-primary shadow-sm'
                     : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                Лилу
+                <span>Лилу</span>
               </button>
             </div>
           </div>

@@ -214,13 +214,19 @@ function compileShader(gl: WebGLRenderingContext, type: number, src: string): We
 export function RealisticFireLayer({ theme }: { theme: ElementTheme }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const mixRef = useRef({ value: theme === 'fire' ? 1 : 0 });
+  const targetMixRef = useRef(theme === 'fire' ? 1 : 0);
+  const wakeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
+    const nextTarget = theme === 'fire' ? 1 : 0;
+    targetMixRef.current = nextTarget;
     const tween = gsap.to(mixRef.current, {
-      value: theme === 'fire' ? 1 : 0,
-      duration: 1.15,
+      value: nextTarget,
+      duration: 0.85,
       ease: 'power2.inOut',
+      overwrite: 'auto',
     });
+    wakeRef.current?.();
     return () => {
       tween.kill();
     };
@@ -279,18 +285,29 @@ export function RealisticFireLayer({ theme }: { theme: ElementTheme }) {
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    let cssW = window.innerWidth;
-    let cssH = window.innerHeight;
-    let renderW = 1024;
-    let renderH = 640;
+    let cssW = 0;
+    let cssH = 0;
+    let renderW = 0;
+    let renderH = 0;
 
     const resize = () => {
-      cssW = window.innerWidth;
-      cssH = window.innerHeight;
-      // Crisp high-res shader surface (up to 1152px wide) so flame tendrils stay razor-sharp
-      const scale = Math.min(0.82, 1152 / Math.max(cssW, 1));
-      renderW = Math.max(420, Math.round(cssW * scale));
-      renderH = Math.max(260, Math.round(cssH * scale));
+      const nextCssW = window.innerWidth;
+      const nextCssH = window.innerHeight;
+      // Ignore mobile browser URL-bar micro-resizes when width hasn't changed to avoid WebGL buffer clears
+      if (cssW > 0 && nextCssW === cssW && Math.abs(nextCssH - cssH) < 96) {
+        return;
+      }
+      cssW = nextCssW;
+      cssH = nextCssH;
+      const isMobile = cssW < 640;
+      const scale = isMobile
+        ? Math.min(0.65, 380 / Math.max(cssW, 1))
+        : Math.min(0.82, 1152 / Math.max(cssW, 1));
+      const nextW = Math.max(isMobile ? 240 : 420, Math.round(cssW * scale));
+      const nextH = Math.max(isMobile ? 180 : 260, Math.round(cssH * scale));
+      if (nextW === renderW && nextH === renderH) return;
+      renderW = nextW;
+      renderH = nextH;
       canvas.width = renderW;
       canvas.height = renderH;
       gl.viewport(0, 0, renderW, renderH);
@@ -348,6 +365,9 @@ export function RealisticFireLayer({ theme }: { theme: ElementTheme }) {
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
 
     let rafId = 0;
+    let isRunning = false;
+    let isHidden = mixRef.current.value <= 0.004;
+    canvas.style.visibility = isHidden ? 'hidden' : 'visible';
     let lastTime = performance.now();
     let elapsed = 0;
 
@@ -374,18 +394,42 @@ export function RealisticFireLayer({ theme }: { theme: ElementTheme }) {
         gl.uniform1i(uCardCount, cardCount);
 
         gl.drawArrays(gl.TRIANGLES, 0, 6);
+        if (isHidden) {
+          canvas.style.visibility = 'visible';
+          isHidden = false;
+        }
+        rafId = window.requestAnimationFrame(render);
       } else {
-        gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT);
+        if (!isHidden) {
+          canvas.style.visibility = 'hidden';
+          isHidden = true;
+        }
+        if (targetMixRef.current > 0.004) {
+          rafId = window.requestAnimationFrame(render);
+        } else {
+          isRunning = false;
+          rafId = 0;
+        }
       }
-
-      rafId = window.requestAnimationFrame(render);
     };
 
-    rafId = window.requestAnimationFrame(render);
+    const wake = () => {
+      if (!isRunning) {
+        isRunning = true;
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(render);
+      }
+    };
+    wakeRef.current = wake;
+
+    if (mixRef.current.value > 0.004 || targetMixRef.current > 0.004) {
+      wake();
+    }
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      wakeRef.current = null;
+      isRunning = false;
+      if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);

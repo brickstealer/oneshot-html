@@ -118,38 +118,28 @@ export function FloatingObject({
               : 0.6;
     const driftX = theme === 'air' ? amplitude * 0.55 : 0;
 
-    const ctx = gsap.context(() => {
-      const t1 = gsap.fromTo(
-        outer,
-        { y: -ampY * 0.5, x: -driftX },
-        {
-          y: ampY,
-          x: driftX,
-          duration: durationY,
-          repeat: -1,
-          yoyo: true,
-          ease: 'sine.inOut',
-          delay: -(phaseOffset % durationY),
-        },
-      );
-      const t2 = gsap.fromTo(
-        outer,
-        { rotation: -rotDeg },
-        {
-          rotation: rotDeg,
-          duration: durationRot,
-          repeat: -1,
-          yoyo: true,
-          ease: 'sine.inOut',
-          delay: -((phaseOffset * 1.3) % durationRot),
-        },
-      );
-      idleTweensRef.current = [t1, t2];
-    }, outer);
+    gsap.killTweensOf(outer);
+    const t1 = gsap.to(outer, {
+      y: ampY,
+      x: driftX,
+      duration: durationY,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut',
+    });
+    const t2 = gsap.to(outer, {
+      rotation: rotDeg,
+      duration: durationRot,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut',
+    });
+    idleTweensRef.current = [t1, t2];
 
     return () => {
+      t1.kill();
+      t2.kill();
       idleTweensRef.current = [];
-      ctx.revert();
     };
   }, [amplitude, idleMotion, phaseOffset, theme]);
 
