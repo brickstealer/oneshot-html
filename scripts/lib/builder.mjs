@@ -197,6 +197,16 @@ async function buildNodeProject(project, outRoot, options) {
     console.log('  -> Skipping install (--skip-install and node_modules present)');
   }
 
+  if (project.framework === 'next') {
+    await fs.rm(path.join(project.absPath, '.next'), { recursive: true, force: true });
+    await fs.rm(path.join(project.absPath, 'out'), { recursive: true, force: true });
+  }
+
+  if (project.framework === 'next') {
+    await fs.rm(path.join(project.absPath, '.next'), { recursive: true, force: true });
+    await fs.rm(path.join(project.absPath, 'out'), { recursive: true, force: true });
+  }
+
   const buildSpec = await getBuildCommandSpec(pm, project, projectBasePath);
   console.log(`  -> Building with ${pm} (basePath=${projectBasePath || '/'})...`);
   await runProcess(buildSpec.command, buildSpec.args, {

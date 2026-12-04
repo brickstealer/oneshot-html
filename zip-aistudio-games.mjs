@@ -357,6 +357,12 @@ async function packProject(project, outDir, options) {
         console.log('  -> Skipping install (--skip-install and node_modules present)');
       }
 
+      if (project.framework === 'next') {
+        // Clear stale Next.js cache/export so basePath changes don't break next/font or leak old files
+        await fs.rm(path.join(project.absPath, '.next'), { recursive: true, force: true });
+        await fs.rm(path.join(project.absPath, 'out'), { recursive: true, force: true });
+      }
+
       const winShell = process.platform === 'win32';
       const passViteBase = await shouldPassViteRelativeBaseFlag(project);
       const buildArgs = ['run', 'build', ...(passViteBase ? ['--', '--base=./'] : [])];
