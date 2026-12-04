@@ -9,6 +9,11 @@ import {
   type SurfaceRipple,
   type WaterBubble,
 } from '../utils/buoyancy';
+import {
+  sampleBlackbodyFire,
+  stepSparkStreaks,
+  type SparkStreak,
+} from '../utils/firePhysics';
 
 export interface RippleEventDetail {
   x: number;
@@ -74,7 +79,8 @@ export function FluidSurfaceCanvas({ theme }: { theme: ElementTheme }) {
 
     let ripples: SurfaceRipple[] = [];
     let bubbles: WaterBubble[] = [];
-    let fireParticles: FireParticle[] = [];
+    let smokeParticles: FireParticle[] = [];
+    let sparks: SparkStreak[] = [];
     let nextRippleId = 1;
     let lastMoveRippleAt = 0;
 
@@ -158,34 +164,37 @@ export function FluidSurfaceCanvas({ theme }: { theme: ElementTheme }) {
             });
           }
         } else {
-          // Blazing fire burst + sparks on click
-          for (let i = 0; i < 6; i++) {
-            fireParticles.push({
-              x: x + (Math.random() - 0.5) * 32,
-              y: y + (Math.random() - 0.5) * 18,
-              vx: (Math.random() - 0.5) * 48,
-              vy: -(75 + Math.random() * 115),
-              radius: 16 + Math.random() * 18,
-              alpha: 0.72,
+          // Realistic crackling shower of motion-blurred incandescent sparks on click
+          for (let i = 0; i < 20; i++) {
+            const angle = -Math.PI * 0.5 + (Math.random() - 0.5) * 2.1;
+            const speed = 90 + Math.random() * 190;
+            const sx = x + (Math.random() - 0.5) * 18;
+            const sy = y + (Math.random() - 0.5) * 10;
+            sparks.push({
+              x: sx,
+              y: sy,
+              prevX: sx,
+              prevY: sy,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 45,
+              thickness: 1.0 + Math.random() * 1.4,
               life: 0,
-              maxLife: 0.65 + Math.random() * 0.45,
-              kind: 'flame',
-              hueOffset: Math.random(),
+              maxLife: 0.75 + Math.random() * 0.95,
+              heat: 0.95 + Math.random() * 0.05,
+              seed: Math.random(),
             });
           }
-          for (let i = 0; i < 14; i++) {
-            const angle = (Math.PI * 2 * i) / 14 + Math.random() * 0.35;
-            const speed = 50 + Math.random() * 105;
-            fireParticles.push({
-              x,
-              y,
-              vx: Math.cos(angle) * speed,
-              vy: Math.sin(angle) * speed - 85,
-              radius: 1.8 + Math.random() * 2.5,
-              alpha: 0.92,
+          for (let i = 0; i < 3; i++) {
+            smokeParticles.push({
+              x: x + (Math.random() - 0.5) * 24,
+              y: y - 10,
+              vx: (Math.random() - 0.5) * 18,
+              vy: -(32 + Math.random() * 34),
+              radius: 26 + Math.random() * 24,
+              alpha: 0.2,
               life: 0,
-              maxLife: 0.85 + Math.random() * 0.7,
-              kind: 'ember',
+              maxLife: 2.2 + Math.random() * 1.2,
+              kind: 'smoke',
               hueOffset: Math.random(),
             });
           }
@@ -198,18 +207,19 @@ export function FluidSurfaceCanvas({ theme }: { theme: ElementTheme }) {
       if (now - lastMoveRippleAt > 125) {
         lastMoveRippleAt = now;
         spawnRipple(e.clientX, e.clientY, 'hover');
-        if (mixRef.current.value > 0.5 && fireParticles.length < 180) {
-          fireParticles.push({
-            x: e.clientX + (Math.random() - 0.5) * 16,
+        if (mixRef.current.value > 0.5 && sparks.length < 120) {
+          sparks.push({
+            x: e.clientX,
             y: e.clientY,
-            vx: (Math.random() - 0.5) * 24,
-            vy: -(65 + Math.random() * 75),
-            radius: 12 + Math.random() * 12,
-            alpha: 0.55,
+            prevX: e.clientX,
+            prevY: e.clientY,
+            vx: (Math.random() - 0.5) * 48,
+            vy: -(75 + Math.random() * 95),
+            thickness: 0.9 + Math.random() * 1.1,
             life: 0,
-            maxLife: 0.55 + Math.random() * 0.3,
-            kind: 'flame',
-            hueOffset: Math.random(),
+            maxLife: 0.7 + Math.random() * 0.6,
+            heat: 0.92,
+            seed: Math.random(),
           });
         }
       }
@@ -237,107 +247,79 @@ export function FluidSurfaceCanvas({ theme }: { theme: ElementTheme }) {
     let bubbleSpawnTimer = 0;
     let fireSpawnTimer = 0;
 
-    const spawnFireBurstOnSurfaces = () => {
-      // 1. Subtle roaring hearth flames along the very bottom viewport rim
+    const spawnVolcanicSparksAndSmoke = () => {
+      // 1. Rising incandescent spark streaks from lower caldera & side volcanic margins
       for (let i = 0; i < 2; i++) {
-        fireParticles.push({
-          x: Math.random() * width,
-          y: height + 14,
-          vx: (Math.random() - 0.5) * 18,
-          vy: -(68 + Math.random() * 88),
-          radius: 18 + Math.random() * 22,
-          alpha: 0.46,
+        const fromSide = Math.random() < 0.48;
+        const sx = fromSide
+          ? Math.random() < 0.5
+            ? Math.random() * width * 0.16
+            : width * (0.84 + Math.random() * 0.16)
+          : Math.random() * width;
+        const sy = fromSide ? height * (0.55 + Math.random() * 0.45) : height + 4;
+
+        sparks.push({
+          x: sx,
+          y: sy,
+          prevX: sx,
+          prevY: sy,
+          vx: (Math.random() - 0.5) * 44,
+          vy: -(95 + Math.random() * 155),
+          thickness: 0.9 + Math.random() * 1.4,
           life: 0,
-          maxLife: 0.72 + Math.random() * 0.48,
-          kind: 'flame',
-          hueOffset: Math.random(),
+          maxLife: 1.5 + Math.random() * 1.9,
+          heat: 0.85 + Math.random() * 0.15,
+          seed: Math.random(),
         });
       }
 
-      // 2. Real licking flames & smoke directly on the outer top/side edges of visible floating cards & buttons
-      if (elementRects.length > 0) {
-        const pickCount = Math.min(3, elementRects.length);
-        for (let k = 0; k < pickCount; k++) {
-          const rect = elementRects[Math.floor(Math.random() * elementRects.length)];
-          const onTopEdge = Math.random() < 0.76;
-          const fx = onTopEdge
-            ? rect.left + 14 + Math.random() * Math.max(12, rect.width - 28)
-            : Math.random() < 0.5
-              ? rect.left - 3
-              : rect.left + rect.width + 3;
-          const fy = onTopEdge
-            ? rect.top - 2
-            : rect.top + 16 + Math.random() * Math.max(12, rect.height - 32);
+      // 2. Sparks & wispy smoke rising cleanly from top rims of visible floating cards
+      if (elementRects.length > 0 && Math.random() < 0.72) {
+        const rect = elementRects[Math.floor(Math.random() * elementRects.length)];
+        const sx = rect.left + 18 + Math.random() * Math.max(12, rect.width - 36);
+        const sy = rect.top - 3;
 
-          fireParticles.push({
-            x: fx,
-            y: fy,
+        sparks.push({
+          x: sx,
+          y: sy,
+          prevX: sx,
+          prevY: sy,
+          vx: (Math.random() - 0.5) * 32,
+          vy: -(70 + Math.random() * 110),
+          thickness: 0.9 + Math.random() * 1.2,
+          life: 0,
+          maxLife: 1.2 + Math.random() * 1.3,
+          heat: 0.92,
+          seed: Math.random(),
+        });
+
+        if (Math.random() < 0.35 && smokeParticles.length < 36) {
+          smokeParticles.push({
+            x: sx,
+            y: sy - 10,
             vx: (Math.random() - 0.5) * 14,
-            vy: -(48 + Math.random() * 68),
-            radius: 9 + Math.random() * 11,
-            alpha: 0.52,
+            vy: -(24 + Math.random() * 32),
+            radius: 26 + Math.random() * 28,
+            alpha: 0.2,
             life: 0,
-            maxLife: 0.55 + Math.random() * 0.4,
-            kind: 'flame',
+            maxLife: 2.6 + Math.random() * 1.8,
+            kind: 'smoke',
             hueOffset: Math.random(),
           });
-
-          if (Math.random() < 0.55) {
-            fireParticles.push({
-              x: fx,
-              y: fy - 6,
-              vx: (Math.random() - 0.5) * 26,
-              vy: -(65 + Math.random() * 88),
-              radius: 1.4 + Math.random() * 2.1,
-              alpha: 0.88,
-              life: 0,
-              maxLife: 1.5 + Math.random() * 1.3,
-              kind: 'ember',
-              hueOffset: Math.random(),
-            });
-          }
-
-          if (Math.random() < 0.32) {
-            fireParticles.push({
-              x: fx,
-              y: fy - 14,
-              vx: (Math.random() - 0.5) * 16,
-              vy: -(28 + Math.random() * 34),
-              radius: 20 + Math.random() * 26,
-              alpha: 0.22,
-              life: 0,
-              maxLife: 2.4 + Math.random() * 1.6,
-              kind: 'smoke',
-              hueOffset: Math.random(),
-            });
-          }
         }
       }
 
-      // 3. Ambient rising embers & billowing smoke from lower caldera
-      fireParticles.push({
-        x: Math.random() * width,
-        y: height + 6,
-        vx: (Math.random() - 0.5) * 24,
-        vy: -(65 + Math.random() * 105),
-        radius: 1.5 + Math.random() * 2.2,
-        alpha: 0.88,
-        life: 0,
-        maxLife: 2.8 + Math.random() * 2.2,
-        kind: 'ember',
-        hueOffset: Math.random(),
-      });
-
-      if (Math.random() < 0.55) {
-        fireParticles.push({
+      // 3. Soft dark volumetric volcanic smoke plumes rising slowly from the bottom hearth
+      if (Math.random() < 0.45 && smokeParticles.length < 36) {
+        smokeParticles.push({
           x: Math.random() * width,
-          y: height - 6,
+          y: height - 8,
           vx: (Math.random() - 0.5) * 18,
-          vy: -(32 + Math.random() * 44),
-          radius: 34 + Math.random() * 42,
+          vy: -(28 + Math.random() * 38),
+          radius: 46 + Math.random() * 54,
           alpha: 0.22,
           life: 0,
-          maxLife: 3.4 + Math.random() * 2.4,
+          maxLife: 3.6 + Math.random() * 2.4,
           kind: 'smoke',
           hueOffset: Math.random(),
         });
@@ -435,29 +417,29 @@ export function FluidSurfaceCanvas({ theme }: { theme: ElementTheme }) {
         ctx.restore();
       }
 
-      // 2. VOLUMETRIC FIRE, BILLOWING SMOKE & EMBER LAYER (engulfing viewport edges + card rims without obscuring copy)
+      // 2. VOLCANIC SMOKE PLUMES & MOTION-BLURRED SPARK STREAKS (pairs with RealisticFireLayer WebGL shader)
       if (mix > 0.02) {
         if (!prefersReduced) {
           fireSpawnTimer += dt;
-          if (fireSpawnTimer > 0.055 && fireParticles.length < 165) {
+          if (fireSpawnTimer > 0.065 && sparks.length < 110) {
             fireSpawnTimer = 0;
-            spawnFireBurstOnSurfaces();
+            spawnVolcanicSparksAndSmoke();
           }
-        } else if (fireParticles.length < 36) {
-          for (let i = 0; i < 16; i++) spawnFireBurstOnSurfaces();
+        } else if (sparks.length < 18) {
+          for (let i = 0; i < 10; i++) spawnVolcanicSparksAndSmoke();
         }
 
-        fireParticles = stepFireParticles(fireParticles, dt, t);
+        smokeParticles = stepFireParticles(smokeParticles, dt, t);
+        sparks = stepSparkStreaks(sparks, dt, t);
 
-        // Pass A: Billowing volcanic smoke clouds (normal blend)
+        // Pass A: Soft billowing dark volcanic smoke plumes
         ctx.save();
         ctx.globalAlpha = mix;
-        for (const p of fireParticles) {
-          if (p.kind !== 'smoke') continue;
+        for (const p of smokeParticles) {
           const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius);
-          g.addColorStop(0, `rgba(62, 34, 26, ${(p.alpha * 0.82).toFixed(3)})`);
-          g.addColorStop(0.55, `rgba(38, 20, 16, ${(p.alpha * 0.4).toFixed(3)})`);
-          g.addColorStop(1, 'rgba(18, 8, 6, 0)');
+          g.addColorStop(0, `rgba(28, 15, 11, ${(p.alpha * 0.72).toFixed(3)})`);
+          g.addColorStop(0.55, `rgba(18, 9, 7, ${(p.alpha * 0.34).toFixed(3)})`);
+          g.addColorStop(1, 'rgba(10, 4, 3, 0)');
           ctx.fillStyle = g;
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
@@ -465,55 +447,42 @@ export function FluidSurfaceCanvas({ theme }: { theme: ElementTheme }) {
         }
         ctx.restore();
 
-        // Pass B: Additive realistic glowing flame tongues & incandescent embers
+        // Pass B: Razor-crisp velocity-aligned incandescent spark streaks (additive blackbody glow)
         ctx.save();
         ctx.globalAlpha = mix;
         ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
 
-        // Warm volcanic hearth glow hugging the very bottom edge (never washes out card text)
-        const hearthGrad = ctx.createLinearGradient(0, height, 0, height * 0.8);
-        hearthGrad.addColorStop(0, 'rgba(255, 86, 16, 0.24)');
-        hearthGrad.addColorStop(0.5, 'rgba(185, 38, 6, 0.08)');
-        hearthGrad.addColorStop(1, 'rgba(20, 5, 2, 0)');
-        ctx.fillStyle = hearthGrad;
-        ctx.fillRect(0, height * 0.8, width, height * 0.2);
+        for (const s of sparks) {
+          const rgb = sampleBlackbodyFire(s.heat);
+          const dx = s.x - s.prevX;
+          const dy = s.y - s.prevY;
+          // Stretch tail slightly along velocity vector for authentic camera shutter motion blur
+          const tailX = s.x - dx * 2.4;
+          const tailY = s.y - dy * 2.4;
 
-        for (const p of fireParticles) {
-          if (p.kind === 'flame') {
-            const lifeRatio = p.life / p.maxLife;
-            // Realistic blackbody flame gradient: white-gold core -> fiery orange -> crimson outer
-            const g = ctx.createRadialGradient(
-              p.x,
-              p.y + p.radius * 0.2,
-              p.radius * 0.08,
-              p.x,
-              p.y - p.radius * 0.15,
-              p.radius * 1.15,
-            );
-            const coreAlpha = (p.alpha * (1 - lifeRatio * 0.4)).toFixed(3);
-            const midAlpha = (p.alpha * 0.72).toFixed(3);
-            g.addColorStop(0, `rgba(255, 244, 185, ${coreAlpha})`);
-            g.addColorStop(0.32, `rgba(255, 148, 32, ${midAlpha})`);
-            g.addColorStop(0.68, `rgba(218, 46, 8, ${(p.alpha * 0.42).toFixed(3)})`);
-            g.addColorStop(1, 'rgba(90, 12, 0, 0)');
+          const grad = ctx.createLinearGradient(s.x, s.y, tailX, tailY);
+          grad.addColorStop(0, `rgba(255, 248, 210, ${(s.heat * 0.96).toFixed(3)})`);
+          grad.addColorStop(0.35, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${(s.heat * 0.85).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(${rgb.r}, ${Math.round(rgb.g * 0.35)}, 0, 0)`);
 
-            ctx.fillStyle = g;
-            ctx.beginPath();
-            ctx.ellipse(p.x, p.y, p.radius * 0.72, p.radius * 1.32, 0, 0, Math.PI * 2);
-            ctx.fill();
-          } else if (p.kind === 'ember') {
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-            ctx.fillStyle =
-              p.hueOffset > 0.45
-                ? `rgba(255, 224, 138, ${p.alpha.toFixed(3)})`
-                : `rgba(255, 118, 28, ${p.alpha.toFixed(3)})`;
-            ctx.fill();
-          }
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = s.thickness;
+          ctx.beginPath();
+          ctx.moveTo(tailX, tailY);
+          ctx.lineTo(s.x, s.y);
+          ctx.stroke();
+
+          // Tiny white-hot ember tip
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.thickness * 0.72, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 246, 200, ${(s.heat * 0.92).toFixed(3)})`;
+          ctx.fill();
         }
         ctx.restore();
-      } else if (fireParticles.length > 0) {
-        fireParticles = [];
+      } else if (smokeParticles.length > 0 || sparks.length > 0) {
+        smokeParticles = [];
+        sparks = [];
       }
 
       // 3. Ambient surface ripples in water mode

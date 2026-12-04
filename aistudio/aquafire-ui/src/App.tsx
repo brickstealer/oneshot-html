@@ -12,6 +12,7 @@ import type { ElementTheme } from './utils/buoyancy';
 gsap.registerPlugin(ScrollTrigger);
 import { SANCTUARY_PAVILIONS, type SanctuaryPavilion } from './data/sanctuaryData';
 import { FluidSurfaceCanvas, emitSurfaceRipple } from './components/FluidSurfaceCanvas';
+import { RealisticFireLayer } from './components/RealisticFireLayer';
 import {
   BrandSigilSvg,
   ElementalFilterDefs,
@@ -277,10 +278,13 @@ export default function App() {
         />
       </div>
 
-      {/* Swaying Underwater Kelp / Seaweed (Water) <-> Volcanic Basalt Spires & Flames (Fire) */}
+      {/* Swaying Underwater Kelp / Seaweed in Water mode */}
       <ViewportFloraFrame theme={theme} />
 
-      {/* Element-Aware Live Canvas: Refractive Water Ripples & Rising Bubbles <-> Real Licking Volumetric Flames, Smoke & Embers on EVERY card! */}
+      {/* Cinema-Grade Real-Time WebGL Turbulent Fire Shader (replaces flat vector flames in Fire mode) */}
+      <RealisticFireLayer theme={theme} />
+
+      {/* Live Fluid Surface Canvas: Water Ripples & Bubbles <-> Convective Spark Streaks & Volumetric Smoke */}
       <FluidSurfaceCanvas theme={theme} />
 
       {/* GSAP Elemental Transition Shockwave Overlay */}
