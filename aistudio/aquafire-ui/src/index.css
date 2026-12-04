@@ -152,6 +152,42 @@ body {
       inset 0 0 18px 0 rgba(255, 128, 36, 0.32);
     animation: kairoa-ember-flicker 2.4s ease-in-out infinite alternate;
   }
+
+  /* Silvery pearlescent levitation slipstream aura along card edges in Air mode */
+  .air-rim-breeze {
+    pointer-events: none;
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    box-shadow:
+      0 0 28px -4px rgba(143, 211, 255, 0.42),
+      inset 0 1px 14px 0 rgba(226, 245, 255, 0.24);
+    animation: kairoa-air-breathe 4.2s ease-in-out infinite alternate;
+  }
+
+  /* Warm sunlit emerald-moss & golden quartz rim aura along card edges in Earth mode */
+  .earth-rim-moss {
+    pointer-events: none;
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    box-shadow:
+      0 0 26px -4px rgba(180, 214, 108, 0.36),
+      inset 0 1px 14px 0 rgba(236, 232, 152, 0.2);
+    animation: kairoa-earth-breathe 5.6s ease-in-out infinite alternate;
+  }
+
+  /* Radiant white-gold & Leeloo tangerine temple prism rim aura along card edges in Fifth Element mode */
+  .fifth-rim-prism {
+    pointer-events: none;
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    box-shadow:
+      0 0 30px -4px rgba(255, 168, 72, 0.44),
+      inset 0 1px 16px 0 rgba(255, 240, 196, 0.28);
+    animation: kairoa-fifth-pulse 3.6s ease-in-out infinite alternate;
+  }
 }
 
 /* Soft ambient shimmer sweep on top edge of floating surfaces */
@@ -199,6 +235,33 @@ body {
   }
 }
 
+@keyframes kairoa-air-breathe {
+  0% {
+    opacity: 0.68;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes kairoa-earth-breathe {
+  0% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes kairoa-fifth-pulse {
+  0% {
+    opacity: 0.76;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
 /* Subtle thermal heat shimmer applied strictly to decorative fire elements */
 .fire-heat-haze {
   filter: url(#kairoa-heat-haze);
@@ -215,7 +278,10 @@ select:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .floating-rim-sheen,
-  .fire-rim-ember {
+  .fire-rim-ember,
+  .air-rim-breeze,
+  .earth-rim-moss,
+  .fifth-rim-prism {
     animation: none;
   }
   .fire-heat-haze {

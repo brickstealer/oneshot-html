@@ -100,6 +100,9 @@ export function ElementalFilterDefs({ theme }: { theme: ElementTheme }) {
  */
 export function BrandSigilSvg({ theme, className = 'h-7 w-7' }: { theme: ElementTheme; className?: string }) {
   const isFire = theme === 'fire';
+  const isAir = theme === 'air';
+  const isEarth = theme === 'earth';
+  const isFifth = theme === 'fifth';
   return (
     <svg
       viewBox="0 0 40 40"
@@ -122,7 +125,7 @@ export function BrandSigilSvg({ theme, className = 'h-7 w-7' }: { theme: Element
         stroke="currentColor"
         strokeOpacity="0.6"
         strokeWidth="1.2"
-        strokeDasharray={isFire ? '4 3' : '18 4'}
+        strokeDasharray={isFire ? '4 3' : isAir ? '10 4' : isEarth ? '6 2' : isFifth ? '3 3' : '18 4'}
       />
       {isFire ? (
         <path
@@ -130,6 +133,53 @@ export function BrandSigilSvg({ theme, className = 'h-7 w-7' }: { theme: Element
           fill="currentColor"
           fillOpacity="0.88"
         />
+      ) : isAir ? (
+        <>
+          <path
+            d="M10 18.5C14.5 14.5 22 14 26.2 16.5C29 18.2 28.5 22.2 24.8 22.2C22.4 22.2 21.2 20.4 22.6 18.8"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+          <path
+            d="M11.5 24.5C16.2 21.8 23 22 28.5 24.5"
+            stroke="currentColor"
+            strokeWidth="1.3"
+            strokeLinecap="round"
+            strokeOpacity="0.78"
+          />
+          <circle cx="15.5" cy="13.2" r="1.6" fill="currentColor" fillOpacity="0.85" />
+        </>
+      ) : isEarth ? (
+        <>
+          <polygon
+            points="20,9.5 27.5,19 23.8,28 16.2,28 12.5,19"
+            fill="currentColor"
+            fillOpacity="0.18"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M20 9.5 L20 28 M12.5 19 L27.5 19"
+            stroke="currentColor"
+            strokeOpacity="0.6"
+            strokeWidth="1.1"
+          />
+          <circle cx="20" cy="19" r="2.2" fill="currentColor" />
+        </>
+      ) : isFifth ? (
+        <>
+          <path
+            d="M20 7.5 L23 17 L32.5 20 L23 23 L20 32.5 L17 23 L7.5 20 L17 17 Z"
+            fill="currentColor"
+            fillOpacity="0.22"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+          <circle cx="20" cy="20" r="2.4" fill="currentColor" />
+        </>
       ) : (
         <>
           <path
@@ -452,9 +502,36 @@ export function SanctuaryLagoonMapSvg({
   onSelectWaypoint: (wp: LagoonWaypoint, clientX: number, clientY: number) => void;
 }) {
   const isFire = theme === 'fire';
-  const strokeMain = isFire ? '#FFB36B' : '#7AF2E8';
-  const contourStroke = isFire ? 'rgba(255,124,48,0.28)' : 'rgba(92,226,216,0.26)';
-  const deepFill = isFire ? 'rgba(130,36,8,0.24)' : 'rgba(12,96,112,0.26)';
+  const isAir = theme === 'air';
+  const isEarth = theme === 'earth';
+  const isFifth = theme === 'fifth';
+  const strokeMain = isFire
+    ? '#FFB36B'
+    : isAir
+      ? '#9AD8FF'
+      : isEarth
+        ? '#CBE078'
+        : isFifth
+          ? '#FFD170'
+          : '#7AF2E8';
+  const contourStroke = isFire
+    ? 'rgba(255,124,48,0.28)'
+    : isAir
+      ? 'rgba(154,216,255,0.28)'
+      : isEarth
+        ? 'rgba(168,214,120,0.3)'
+        : isFifth
+          ? 'rgba(255,198,118,0.32)'
+          : 'rgba(92,226,216,0.26)';
+  const deepFill = isFire
+    ? 'rgba(130,36,8,0.24)'
+    : isAir
+      ? 'rgba(24,78,136,0.24)'
+      : isEarth
+        ? 'rgba(34,76,38,0.28)'
+        : isFifth
+          ? 'rgba(116,58,18,0.28)'
+          : 'rgba(12,96,112,0.26)';
 
   return (
     <div className="relative w-full overflow-hidden rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-bg-strong)] p-3 sm:p-5">
@@ -465,14 +542,20 @@ export function SanctuaryLagoonMapSvg({
         aria-label={
           isFire
             ? 'Интерактивная карта вулканической кальдеры KAIROA'
-            : 'Интерактивная карта акватории и лагуны KAIROA'
+            : isAir
+              ? 'Интерактивная карта воздушных течений и высот KAIROA'
+              : isEarth
+                ? 'Интерактивная геологическая карта лесного каньона KAIROA'
+                : isFifth
+                  ? 'Интерактивная карта Храма Пятого Элемента KAIROA'
+                  : 'Интерактивная карта акватории и лагуны KAIROA'
         }
       >
         <defs>
           <radialGradient id="kairoa-map-depth" cx="50%" cy="50%" r="54%">
-            <stop offset="0%" stopColor={isFire ? '#FF6B1A' : '#35C8BE'} stopOpacity="0.28" />
-            <stop offset="62%" stopColor={isFire ? '#6B1C06' : '#0B4657'} stopOpacity="0.16" />
-            <stop offset="100%" stopColor={isFire ? '#140603' : '#04141C'} stopOpacity="0" />
+            <stop offset="0%" stopColor={isFire ? '#FF6B1A' : isAir ? '#67B8FF' : isEarth ? '#7CC452' : isFifth ? '#FFB84D' : '#35C8BE'} stopOpacity="0.28" />
+            <stop offset="62%" stopColor={isFire ? '#6B1C06' : isAir ? '#143D73' : isEarth ? '#1F4A24' : isFifth ? '#6A2E0E' : '#0B4657'} stopOpacity="0.16" />
+            <stop offset="100%" stopColor={isFire ? '#140603' : isAir ? '#061124' : isEarth ? '#071008' : isFifth ? '#140A06' : '#04141C'} stopOpacity="0" />
           </radialGradient>
         </defs>
 
@@ -547,7 +630,15 @@ export function SanctuaryLagoonMapSvg({
         {/* Interactive Waypoints */}
         {waypoints.map((wp) => {
           const isSelected = wp.id === selectedId;
-          const displayName = isFire ? wp.fireName : wp.waterName;
+          const displayName = isFire
+            ? wp.fireName
+            : isAir
+              ? wp.airName
+              : isEarth
+                ? wp.earthName
+                : isFifth
+                  ? wp.fifthName
+                  : wp.waterName;
           return (
             <g
               key={wp.id}
@@ -588,14 +679,38 @@ export function SanctuaryLagoonMapSvg({
               )}
               <circle
                 r="13"
-                fill={isSelected ? strokeMain : isFire ? '#2A0D06' : '#082E3C'}
+                fill={
+                  isSelected
+                    ? strokeMain
+                    : isFire
+                      ? '#2A0D06'
+                      : isAir
+                        ? '#0C2344'
+                        : isEarth
+                          ? '#112615'
+                          : isFifth
+                            ? '#2B160B'
+                            : '#082E3C'
+                }
                 stroke={strokeMain}
                 strokeWidth="1.5"
               />
               <text
                 y="4"
                 textAnchor="middle"
-                fill={isSelected ? (isFire ? '#1E0803' : '#031C23') : strokeMain}
+                fill={
+                  isSelected
+                    ? isFire
+                      ? '#1E0803'
+                      : isAir
+                        ? '#061529'
+                        : isEarth
+                          ? '#0A170B'
+                          : isFifth
+                            ? '#1A0903'
+                            : '#031C23'
+                    : strokeMain
+                }
                 fontSize="10"
                 fontFamily="JetBrains Mono, monospace"
                 fontWeight="600"
@@ -605,7 +720,7 @@ export function SanctuaryLagoonMapSvg({
               <text
                 y="31"
                 textAnchor="middle"
-                fill={isFire ? '#FFF0E3' : '#EBFBF9'}
+                fill={isFire ? '#FFF0E3' : isAir ? '#F2F9FF' : isEarth ? '#F4FAF0' : isFifth ? '#FFF8ED' : '#EBFBF9'}
                 fontSize="11"
                 fontFamily="Plus Jakarta Sans, sans-serif"
                 fontWeight={isSelected ? '600' : '500'}
@@ -624,7 +739,16 @@ export function SanctuaryLagoonMapSvg({
  * Refined exotic horizon ornament divider between landing sections.
  */
 export function ElementalHorizonDividerSvg({ theme }: { theme: ElementTheme }) {
-  const stroke = theme === 'fire' ? '#FF9C4D' : '#65E8DE';
+  const stroke =
+    theme === 'fire'
+      ? '#FF9C4D'
+      : theme === 'air'
+        ? '#8FD3FF'
+        : theme === 'earth'
+          ? '#C6DC72'
+          : theme === 'fifth'
+            ? '#FFD170'
+            : '#65E8DE';
   return (
     <div className="mx-auto my-6 flex max-w-5xl items-center justify-center px-6" aria-hidden="true">
       <svg viewBox="0 0 600 28" fill="none" className="h-7 w-full max-w-2xl">

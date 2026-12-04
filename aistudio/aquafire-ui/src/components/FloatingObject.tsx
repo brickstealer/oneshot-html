@@ -78,16 +78,53 @@ export function FloatingObject({
       return;
     }
 
-    const durationY = (theme === 'water' ? 3.8 : 2.9) + (phaseOffset % 1.4);
-    const durationRot = (theme === 'water' ? 4.8 : 3.6) + (phaseOffset % 1.2);
-    const rotDeg = theme === 'water' ? 0.9 : 0.65;
+    const durationY =
+      (theme === 'water'
+        ? 3.8
+        : theme === 'fire'
+          ? 2.9
+          : theme === 'air'
+            ? 4.6
+            : theme === 'earth'
+              ? 5.8
+              : 4.2) +
+      (phaseOffset % 1.4);
+    const durationRot =
+      (theme === 'water'
+        ? 4.8
+        : theme === 'fire'
+          ? 3.6
+          : theme === 'air'
+            ? 5.4
+            : theme === 'earth'
+              ? 7.2
+              : 5.8) +
+      (phaseOffset % 1.2);
+    const ampY =
+      theme === 'earth'
+        ? amplitude * 0.52
+        : theme === 'fifth'
+          ? amplitude * 0.85
+          : amplitude;
+    const rotDeg =
+      theme === 'water'
+        ? 0.9
+        : theme === 'fire'
+          ? 0.65
+          : theme === 'air'
+            ? 1.15
+            : theme === 'earth'
+              ? 0.4
+              : 0.6;
+    const driftX = theme === 'air' ? amplitude * 0.55 : 0;
 
     const ctx = gsap.context(() => {
       const t1 = gsap.fromTo(
         outer,
-        { y: -amplitude * 0.5 },
+        { y: -ampY * 0.5, x: -driftX },
         {
-          y: amplitude,
+          y: ampY,
+          x: driftX,
           duration: durationY,
           repeat: -1,
           yoyo: true,

@@ -4,23 +4,39 @@ import {
   computeHoverTilt,
   computeParallaxRange,
   sampleBuoyancy,
+  stepEarthSpores,
+  stepFifthMotes,
   stepFireParticles,
   stepRipples,
   stepWaterBubbles,
+  stepWindMotes,
+  type EarthSpore,
+  type FifthMote,
   type FireParticle,
   type SurfaceRipple,
   type WaterBubble,
+  type WindMote,
 } from './buoyancy';
 
-test('sampleBuoyancy returns bounded organic oscillation for water and fire', () => {
+test('sampleBuoyancy returns bounded organic oscillation for all five elements', () => {
   const waterA = sampleBuoyancy(0, 0, 6, 'water');
   const waterB = sampleBuoyancy(1.8, 0, 6, 'water');
   const fireA = sampleBuoyancy(1.8, 0, 6, 'fire');
+  const airA = sampleBuoyancy(1.8, 0, 6, 'air');
+  const earthA = sampleBuoyancy(1.8, 0, 6, 'earth');
+  const fifthA = sampleBuoyancy(1.8, 0, 6, 'fifth');
 
   assert.notEqual(waterA.y, waterB.y);
   assert.ok(Math.abs(waterB.y) <= 8);
   assert.ok(Math.abs(waterB.rotation) <= 1.2);
   assert.notEqual(waterB.y, fireA.y);
+  assert.notEqual(waterB.y, airA.y);
+  assert.notEqual(waterB.y, earthA.y);
+  assert.notEqual(earthA.y, fifthA.y);
+  assert.ok(Math.abs(airA.rotation) <= 1.5);
+  assert.ok(Math.abs(earthA.rotation) <= 0.45);
+  assert.ok(Math.abs(earthA.y) <= 4.0);
+  assert.ok(Math.abs(fifthA.rotation) <= 0.65);
 });
 
 test('computeHoverTilt maps pointer edges to opposite tilt and valid glint percentages', () => {
@@ -168,3 +184,162 @@ test('computeParallaxRange produces symmetric centered travel and clamps extreme
   assert.equal(clamped.fromY, 180);
   assert.equal(clamped.toY, -180);
 });
+
+test('stepWindMotes drifts horizontally, wraps past right edge, and prunes expired motes', () => {
+  const motes: WindMote[] = [
+    {
+      x: 100,
+      y: 240,
+      vx: 80,
+      vy: -12,
+      size: 6,
+      angle: 0,
+      spin: 0.5,
+      swayPhase: 0.4,
+      alpha: 0.5,
+      life: 0.4,
+      maxLife: 4.0,
+      kind: 'seed',
+    },
+    {
+      x: 1485,
+      y: 180,
+      vx: 100,
+      vy: -5,
+      size: 8,
+      angle: 0.1,
+      spin: 0.2,
+      swayPhase: 1.0,
+      alpha: 0.6,
+      life: 0.5,
+      maxLife: 4.0,
+      kind: 'feather',
+    },
+    {
+      x: 300,
+      y: 300,
+      vx: 60,
+      vy: 0,
+      size: 2,
+      angle: 0,
+      spin: 0,
+      swayPhase: 0.2,
+      alpha: 0.2,
+      life: 3.98,
+      maxLife: 4.0,
+      kind: 'glint',
+    },
+  ];
+
+  const next = stepWindMotes(motes, 0.05, 1.2, 1440);
+  assert.equal(next.length, 2);
+  assert.ok(next[0].x > 100);
+  assert.ok(next[0].alpha > 0);
+  assert.equal(next[1].x, -36);
+});
+
+test('stepEarthSpores drifts forest pollen & leaves smoothly and prunes expired spores', () => {
+  const spores: EarthSpore[] = [
+    {
+      x: 240,
+      y: 500,
+      vx: 8,
+      vy: -22,
+      size: 3.2,
+      angle: 0.2,
+      spin: 0.3,
+      driftPhase: 0.7,
+      alpha: 0.6,
+      life: 0.5,
+      maxLife: 4.5,
+      kind: 'pollen',
+    },
+    {
+      x: 600,
+      y: 220,
+      vx: 14,
+      vy: 18,
+      size: 7.5,
+      angle: 0.1,
+      spin: 0.4,
+      driftPhase: 1.5,
+      alpha: 0.5,
+      life: 0.4,
+      maxLife: 5.0,
+      kind: 'leaf',
+    },
+    {
+      x: 320,
+      y: 420,
+      vx: 0,
+      vy: -15,
+      size: 2.5,
+      angle: 0,
+      spin: 0,
+      driftPhase: 0.3,
+      alpha: 0.1,
+      life: 3.99,
+      maxLife: 4.0,
+      kind: 'amber',
+    },
+  ];
+
+  const next = stepEarthSpores(spores, 0.05, 2.0, 1440, 900);
+  assert.equal(next.length, 2);
+  assert.ok(next[0].y < 500);
+  assert.ok(next[0].alpha > 0);
+  assert.equal(next[1].kind, 'leaf');
+  assert.ok(next[1].y > 220);
+});
+
+test('stepFifthMotes ascends helically, wraps top boundary, and prunes expired motes', () => {
+  const motes: FifthMote[] = [
+    {
+      x: 720,
+      y: 420,
+      vx: 4,
+      vy: -42,
+      size: 2.8,
+      orbitPhase: 0.6,
+      orbitRadius: 24,
+      alpha: 0.7,
+      life: 0.5,
+      maxLife: 4.0,
+      spectrum: 'tangerine',
+    },
+    {
+      x: 700,
+      y: -35,
+      vx: 0,
+      vy: -60,
+      size: 2.2,
+      orbitPhase: 1.4,
+      orbitRadius: 18,
+      alpha: 0.6,
+      life: 0.8,
+      maxLife: 4.0,
+      spectrum: 'gold',
+    },
+    {
+      x: 400,
+      y: 300,
+      vx: 0,
+      vy: -25,
+      size: 2.0,
+      orbitPhase: 0.2,
+      orbitRadius: 12,
+      alpha: 0.2,
+      life: 3.99,
+      maxLife: 4.0,
+      spectrum: 'water',
+    },
+  ];
+
+  const next = stepFifthMotes(motes, 0.05, 1.5, 1440, 900);
+  assert.equal(next.length, 2);
+  assert.ok(next[0].y < 420);
+  assert.ok(next[0].alpha > 0);
+  assert.equal(next[1].y, 920);
+});
+
+

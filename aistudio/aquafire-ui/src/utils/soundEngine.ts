@@ -83,6 +83,95 @@ class ElementalSoundEngine {
         q: 2.2,
         peakGain: 0.055,
       });
+    } else if (theme === 'air') {
+      // Crystalline aeolian glass-chime triad + silky high-altitude breeze whisper
+      const pentatonic = [587.33, 659.25, 783.99, 880, 1046.5];
+      const base =
+        pentatonic[Math.floor(Math.random() * pentatonic.length)] *
+        (0.92 + pitchVariance * 0.08);
+      const intervals = [1, 1.5, 2.0];
+      intervals.forEach((mult, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        const start = now + idx * 0.018;
+        osc.frequency.setValueAtTime(base * mult, start);
+        osc.frequency.exponentialRampToValueAtTime(base * mult * 1.015, start + 0.28);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(idx === 0 ? 0.075 : 0.036, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0005, start + 0.42);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.44);
+      });
+
+      this.playNoiseBurst(ctx, {
+        start: now,
+        duration: 0.22,
+        filterType: 'bandpass',
+        freqStart: 1100,
+        freqEnd: 2600,
+        q: 1.8,
+        peakGain: 0.038,
+      });
+    } else if (theme === 'earth') {
+      // Warm carved cedar marimba & resonant hollow terracotta/stone gong thrum
+      const base = (196 + Math.random() * 26) * (0.94 + pitchVariance * 0.06);
+      const partials = [
+        { mult: 1.0, type: 'sine' as OscillatorType, peak: 0.14, decay: 0.36 },
+        { mult: 1.5, type: 'triangle' as OscillatorType, peak: 0.055, decay: 0.24 },
+        { mult: 2.75, type: 'sine' as OscillatorType, peak: 0.028, decay: 0.14 },
+      ];
+      partials.forEach((p, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = p.type;
+        const start = now + idx * 0.008;
+        osc.frequency.setValueAtTime(base * p.mult * 1.03, start);
+        osc.frequency.exponentialRampToValueAtTime(base * p.mult, start + 0.06);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(p.peak, start + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0006, start + p.decay);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + p.decay + 0.02);
+      });
+
+      this.playNoiseBurst(ctx, {
+        start: now,
+        duration: 0.11,
+        filterType: 'bandpass',
+        freqStart: 640,
+        freqEnd: 320,
+        q: 1.5,
+        peakGain: 0.045,
+      });
+    } else if (theme === 'fifth') {
+      // Crisp futuristic Multipass harmonic scan chime + radiant celestial triad shimmer
+      const notes = [587.33, 880.0, 1174.66];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx === 1 ? 'triangle' : 'sine';
+        const start = now + idx * 0.022;
+        osc.frequency.setValueAtTime(freq * pitchVariance, start);
+        osc.frequency.exponentialRampToValueAtTime(freq * pitchVariance * 1.012, start + 0.24);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(idx === 0 ? 0.095 : 0.052, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0006, start + 0.34);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.36);
+      });
     } else {
       const sub = ctx.createOscillator();
       const subGain = ctx.createGain();
@@ -146,6 +235,44 @@ class ElementalSoundEngine {
       gain.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + 0.1);
+    } else if (theme === 'air') {
+      this.playNoiseBurst(ctx, {
+        start: now,
+        duration: 0.11,
+        filterType: 'bandpass',
+        freqStart: 1400,
+        freqEnd: 3100,
+        q: 2.4,
+        peakGain: 0.024,
+      });
+    } else if (theme === 'earth') {
+      // Soft rustling woodland fern / mossy stone brush
+      this.playNoiseBurst(ctx, {
+        start: now,
+        duration: 0.1,
+        filterType: 'bandpass',
+        freqStart: 780,
+        freqEnd: 460,
+        q: 1.7,
+        peakGain: 0.028,
+      });
+    } else if (theme === 'fifth') {
+      // Delicate high-harmonic crystal prism shimmer
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const freq = 980 + Math.random() * 240;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.18, now + 0.09);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.024, now + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.12);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.13);
     } else {
       this.playNoiseBurst(ctx, {
         start: now,
@@ -198,6 +325,96 @@ class ElementalSoundEngine {
       gain.connect(ctx.destination);
       drone.start(now);
       drone.stop(now + 0.84);
+    } else if (targetTheme === 'air') {
+      // Sweeping stratospheric gust + airy ascending ethereal fifth chord
+      this.playNoiseBurst(ctx, {
+        start: now,
+        duration: 0.85,
+        filterType: 'bandpass',
+        freqStart: 420,
+        freqEnd: 2900,
+        q: 1.4,
+        peakGain: 0.095,
+      });
+
+      const chord = [523.25, 659.25, 783.99, 1046.5];
+      chord.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        const start = now + idx * 0.055;
+        osc.frequency.setValueAtTime(freq * 0.94, start);
+        osc.frequency.exponentialRampToValueAtTime(freq, start + 0.24);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(0.04, start + 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.0005, now + 1.05);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(now + 1.08);
+      });
+    } else if (targetTheme === 'earth') {
+      // Deep grounding Tibetan stone bowl + warm cedar-forest fifth chord + woodland breeze rustle
+      this.playNoiseBurst(ctx, {
+        start: now,
+        duration: 0.78,
+        filterType: 'bandpass',
+        freqStart: 320,
+        freqEnd: 920,
+        q: 1.1,
+        peakGain: 0.085,
+      });
+
+      const earthChord = [146.83, 220.0, 293.66, 369.99];
+      earthChord.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx === 0 ? 'triangle' : 'sine';
+        const start = now + idx * 0.05;
+        osc.frequency.setValueAtTime(freq * 0.97, start);
+        osc.frequency.exponentialRampToValueAtTime(freq, start + 0.18);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(idx === 0 ? 0.085 : 0.042, start + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0006, now + 1.15);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(now + 1.18);
+      });
+    } else if (targetTheme === 'fifth') {
+      // Sacred Fifth Element temple beam activation: radiant ascending major-9th celestial choir + energy swell
+      this.playNoiseBurst(ctx, {
+        start: now,
+        duration: 0.92,
+        filterType: 'bandpass',
+        freqStart: 360,
+        freqEnd: 3400,
+        q: 1.3,
+        peakGain: 0.09,
+      });
+
+      const templeChord = [293.66, 369.99, 440.0, 554.37, 659.25];
+      templeChord.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx === 0 ? 'triangle' : 'sine';
+        const start = now + idx * 0.048;
+        osc.frequency.setValueAtTime(freq * 0.96, start);
+        osc.frequency.exponentialRampToValueAtTime(freq, start + 0.22);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(idx === 0 ? 0.07 : 0.038, start + 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.0005, now + 1.28);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(now + 1.32);
+      });
     } else {
       this.playNoiseBurst(ctx, {
         start: now,

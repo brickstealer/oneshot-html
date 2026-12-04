@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Flame, Waves } from 'lucide-react';
+import { CheckCircle2, Flame, Mountain, Sparkles, Waves, Wind } from 'lucide-react';
 import type { ElementTheme } from '../utils/buoyancy';
 import {
   validateBookingForm,
@@ -22,6 +22,9 @@ export function BookingSection({
   onPavilionChange,
 }: BookingSectionProps) {
   const isFire = theme === 'fire';
+  const isAir = theme === 'air';
+  const isEarth = theme === 'earth';
+  const isFifth = theme === 'fifth';
   const [guestName, setGuestName] = useState('');
   const [email, setEmail] = useState('');
   const [visitDate, setVisitDate] = useState('');
@@ -67,7 +70,15 @@ export function BookingSection({
       code,
       values,
       pavilionTitle:
-        elementProgram === 'fire' ? pavilion.fireTitle : pavilion.waterTitle,
+        elementProgram === 'fire'
+          ? pavilion.fireTitle
+          : elementProgram === 'air'
+            ? pavilion.airTitle
+            : elementProgram === 'earth'
+              ? pavilion.earthTitle
+              : elementProgram === 'fifth'
+                ? pavilion.fifthTitle
+                : pavilion.waterTitle,
     });
   };
 
@@ -116,7 +127,11 @@ export function BookingSection({
                 <div className="flex items-center gap-3 text-[var(--accent-main)]">
                   <CheckCircle2 className="h-7 w-7 shrink-0" aria-hidden="true" />
                   <div>
-                    <p className="font-mono-tabular text-xs">Пропуск {submittedPass.code}</p>
+                    <p className="font-mono-tabular text-xs">
+                      {submittedPass.values.elementProgram === 'fifth'
+                        ? `МУЛЬТИПАСПОРТ · ${submittedPass.code}`
+                        : `Пропуск ${submittedPass.code}`}
+                    </p>
                     <h3 className="font-display text-3xl font-semibold text-[var(--ink-primary)]">
                       Запрос на визит оформлен
                     </h3>
@@ -155,7 +170,13 @@ export function BookingSection({
                     <dd className="mt-1 text-[var(--accent-main)]">
                       {submittedPass.values.elementProgram === 'fire'
                         ? 'Вулканический жар и пар'
-                        : 'Водная лагуна и каустика'}
+                        : submittedPass.values.elementProgram === 'air'
+                          ? 'Воздушная стратосфера и бриз'
+                          : submittedPass.values.elementProgram === 'earth'
+                            ? 'Земные монолиты и лесной каньон'
+                            : submittedPass.values.elementProgram === 'fifth'
+                              ? 'Пятый элемент · Лилу и четыре камня'
+                              : 'Водная лагуна и каустика'}
                     </dd>
                   </div>
                 </dl>
@@ -286,7 +307,16 @@ export function BookingSection({
                   >
                     {SANCTUARY_PAVILIONS.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {isFire ? p.fireTitle : p.waterTitle} ({p.capacity})
+                        {isFire
+                          ? p.fireTitle
+                          : isAir
+                            ? p.airTitle
+                            : isEarth
+                              ? p.earthTitle
+                              : isFifth
+                                ? p.fifthTitle
+                                : p.waterTitle}{' '}
+                        ({p.capacity})
                       </option>
                     ))}
                   </select>
@@ -304,7 +334,7 @@ export function BookingSection({
                         soundEngine.playClick('water', 1.05);
                       }}
                       aria-pressed={elementProgram === 'water'}
-                      className={`flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-all ${
+                      className={`flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium whitespace-nowrap transition-all sm:text-sm ${
                         elementProgram === 'water'
                           ? 'border-[var(--accent-main)] bg-[var(--accent-main)] text-[var(--accent-ink)]'
                           : 'border-[var(--surface-border)] bg-black/15 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
@@ -320,7 +350,7 @@ export function BookingSection({
                         soundEngine.playClick('fire', 1.05);
                       }}
                       aria-pressed={elementProgram === 'fire'}
-                      className={`flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-all ${
+                      className={`flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium whitespace-nowrap transition-all sm:text-sm ${
                         elementProgram === 'fire'
                           ? 'border-[var(--accent-main)] bg-[var(--accent-main)] text-[var(--accent-ink)]'
                           : 'border-[var(--surface-border)] bg-black/15 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
@@ -328,6 +358,54 @@ export function BookingSection({
                     >
                       <Flame className="h-4 w-4 shrink-0" aria-hidden="true" />
                       Вулканический жар
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setElementProgram('air');
+                        soundEngine.playClick('air', 1.05);
+                      }}
+                      aria-pressed={elementProgram === 'air'}
+                      className={`flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium whitespace-nowrap transition-all sm:text-sm ${
+                        elementProgram === 'air'
+                          ? 'border-[var(--accent-main)] bg-[var(--accent-main)] text-[var(--accent-ink)]'
+                          : 'border-[var(--surface-border)] bg-black/15 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                      }`}
+                    >
+                      <Wind className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      Воздушный зенит
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setElementProgram('earth');
+                        soundEngine.playClick('earth', 1.05);
+                      }}
+                      aria-pressed={elementProgram === 'earth'}
+                      className={`flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium whitespace-nowrap transition-all sm:text-sm ${
+                        elementProgram === 'earth'
+                          ? 'border-[var(--accent-main)] bg-[var(--accent-main)] text-[var(--accent-ink)]'
+                          : 'border-[var(--surface-border)] bg-black/15 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                      }`}
+                    >
+                      <Mountain className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      Земные монолиты
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setElementProgram('fifth');
+                        soundEngine.playClick('fifth', 1.05);
+                      }}
+                      aria-pressed={elementProgram === 'fifth'}
+                      className={`flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium whitespace-nowrap transition-all sm:col-span-2 sm:text-sm ${
+                        elementProgram === 'fifth'
+                          ? 'border-[var(--accent-main)] bg-[var(--accent-main)] text-[var(--accent-ink)]'
+                          : 'border-[var(--surface-border)] bg-black/15 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                      }`}
+                    >
+                      <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      Пятый элемент · Лилу
                     </button>
                   </div>
                 </fieldset>

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { ArrowDown, Flame, Volume2, VolumeX, Waves } from 'lucide-react';
+import { ArrowDown, Flame, Mountain, Sparkles, Volume2, VolumeX, Waves, Wind } from 'lucide-react';
 import type { ElementTheme } from '../utils/buoyancy';
 import { GENERATED_MEDIA } from './ElementalFloraSvgs';
 import { FloatingButton, FloatingObject } from './FloatingObject';
@@ -25,7 +25,11 @@ export function HeroSection({
   const headlineRef = useRef<HTMLHeadingElement | null>(null);
   const haloRingRef = useRef<SVGSVGElement | null>(null);
   const [pulseCount, setPulseCount] = useState(0);
+  const isWater = theme === 'water';
   const isFire = theme === 'fire';
+  const isAir = theme === 'air';
+  const isEarth = theme === 'earth';
+  const isFifth = theme === 'fifth';
 
   useEffect(() => {
     const el = headlineRef.current;
@@ -44,14 +48,14 @@ export function HeroSection({
     if (prefersReduced) return;
     const tween = gsap.to(ring, {
       rotation: 360,
-      duration: isFire ? 36 : 56,
+      duration: isFire ? 36 : isAir ? 48 : isEarth ? 72 : isFifth ? 40 : 56,
       repeat: -1,
       ease: 'none',
     });
     return () => {
       tween.kill();
     };
-  }, [isFire]);
+  }, [isFire, isAir, isEarth, isFifth]);
 
   const metrics = isFire
     ? [
@@ -60,12 +64,33 @@ export function HeroSection({
         { value: '4,8 га', label: 'Огненного вулканического поля' },
         { value: '360°', label: 'Завеса дыма и живых искр' },
       ]
-    : [
-        { value: '28,4 °C', label: 'Прозрачная бирюзовая вода' },
-        { value: '14', label: 'Островов среди кувшинок' },
-        { value: '4,8 га', label: 'Живой лагуны и водорослей' },
-        { value: '360°', label: 'Солнечной водной каустики' },
-      ];
+    : isAir
+      ? [
+          { value: '2 890 м', label: 'Высота над морем облаков' },
+          { value: '4,6 м/с', label: 'Шёлковый альпийский бриз' },
+          { value: '98%', label: 'Чистота горного озона' },
+          { value: '360°', label: 'Стратосферная панорама неба' },
+        ]
+      : isEarth
+        ? [
+            { value: '18,6 °C', label: 'Прохлада мшистого каньона' },
+            { value: '420 млн', label: 'Лет древней породе сланца' },
+            { value: '88%', label: 'Влажность реликтовых мхов' },
+            { value: '360°', label: 'Кедровый лес и лучи рассвета' },
+          ]
+        : isFifth
+          ? [
+              { value: '5 000 лет', label: 'Цикл пробуждения Храма' },
+              { value: '4 камня', label: 'Вода, Огонь, Воздух, Земля' },
+              { value: '2263 г.', label: 'Космопорт и Флостон Парадайз' },
+              { value: '100%', label: 'Мультипаспорт подтверждён' },
+            ]
+          : [
+              { value: '28,4 °C', label: 'Прозрачная бирюзовая вода' },
+              { value: '14', label: 'Островов среди кувшинок' },
+              { value: '4,8 га', label: 'Живой лагуны и водорослей' },
+              { value: '360°', label: 'Солнечной водной каустики' },
+            ];
 
   const handleSculptureClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     setPulseCount((c) => c + 1);
@@ -84,7 +109,7 @@ export function HeroSection({
         <div className="flex flex-col justify-between gap-8 lg:col-span-7">
           <div>
             <p className="text-xs font-medium tracking-[0.14em] text-[var(--accent-main)]">
-              Архипелаг KAIROA · Живая стихия воды и пламени
+              Архипелаг KAIROA · Вода, Огонь, Воздух, Земля и Пятый Элемент
             </p>
 
             <h1
@@ -93,43 +118,72 @@ export function HeroSection({
             >
               {isFire
                 ? 'Мир, охваченный живым пламенем и обсидиановым жаром'
-                : 'Мир, рождённый из живой воды, кувшинок и каустики'}
+                : isAir
+                  ? 'Мир, парящий в потоках ветра над морем облаков'
+                  : isEarth
+                    ? 'Мир, высеченный из древнего камня, мха и кварца'
+                    : isFifth
+                      ? 'Пятый элемент: Лилу, Мультипаспорт и свет четырёх камней'
+                      : 'Мир, рождённый из живой воды, кувшинок и каустики'}
             </h1>
 
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--ink-secondary)] drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)] sm:text-lg">
               {isFire
-                ? 'Каждый блок высечен из раскалённого базальта и охвачен языками огня, дыма и искр. Переключите стихию, чтобы вернуться к прохладной глади водоёма.'
-                : 'Плавающие острова среди водяных лилий, мшистых кувшинов и колышущихся водорослей. Коснитесь любого элемента, чтобы пустить рябь и услышать плеск воды.'}
+                ? 'Каждый блок высечен из раскалённого базальта и охвачен языками огня, дыма и искр. Переключите стихию, чтобы вернуться к лагуне, ветру, лесу или Храму.'
+                : isAir
+                  ? 'Невесомые павильоны скользят в чистых струях высокогорного ветра среди шёлковой дымки и летящих пушинок. Коснитесь пространства, чтобы поднять вихрь и услышать эолову арфу.'
+                  : isEarth
+                    ? 'Монолитные сланцевые террасы укрыты бархатным изумрудным мхом, папоротниками и прожилками кварца. Коснитесь камня, чтобы пробудить золотую пыльцу и резонанс земли.'
+                    : isFifth
+                      ? 'Высшее существо, соединяющее Воду, Огонь, Воздух и Землю в едином луче Храма. Коснитесь медальона, чтобы активировать Мультипаспорт и пробудить сияние четырёх камней.'
+                      : 'Плавающие острова среди водяных лилий, мшистых кувшинов и колышущихся водорослей. Коснитесь любого элемента, чтобы пустить рябь и услышать плеск воды.'}
             </p>
           </div>
 
-          {/* Primary CTA + Interactive Elemental Switcher Toolbar */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
-            <FloatingButton
-              theme={theme}
-              variant="primary"
-              onClick={onExplorePavilions}
-              className="px-6 py-3 text-sm"
-            >
-              Выбрать павильон
-              <ArrowDown className="h-4 w-4" aria-hidden="true" />
-            </FloatingButton>
+          {/* Primary CTA + Interactive 4-Element Switcher Toolbar */}
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <FloatingButton
+                theme={theme}
+                variant="primary"
+                onClick={onExplorePavilions}
+                className="px-5 py-3 text-sm"
+              >
+                Выбрать павильон
+                <ArrowDown className="h-4 w-4" aria-hidden="true" />
+              </FloatingButton>
 
-            {/* Sculpted Floating Water <-> Fire Switcher */}
+              <button
+                type="button"
+                onClick={onToggleSound}
+                aria-pressed={soundEnabled}
+                aria-label={soundEnabled ? 'Выключить звуки стихий' : 'Включить звуки стихий'}
+                className="floating-raft inline-flex min-h-[44px] w-fit cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium text-[var(--ink-secondary)] whitespace-nowrap hover:text-[var(--ink-primary)]"
+              >
+                {soundEnabled ? (
+                  <Volume2 className="h-4 w-4 text-[var(--accent-main)]" aria-hidden="true" />
+                ) : (
+                  <VolumeX className="h-4 w-4 text-[var(--ink-muted)]" aria-hidden="true" />
+                )}
+                <span>{soundEnabled ? 'Звук вкл' : 'Без звука'}</span>
+              </button>
+            </div>
+
+            {/* Sculpted Floating 4-Element Switcher (Water / Fire / Air / Earth) */}
             <div
               role="group"
               aria-label="Переключение стихии сайта"
               data-elemental-surface="true"
-              className="floating-raft inline-flex items-center gap-1 rounded-xl p-1"
+              className="floating-raft inline-flex w-fit flex-wrap items-center gap-1 rounded-xl p-1"
             >
               <button
                 type="button"
-                aria-pressed={!isFire}
+                aria-pressed={isWater}
                 onClick={(e) =>
                   onToggleTheme('water', { x: e.clientX, y: e.clientY })
                 }
-                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-300 ${
-                  !isFire
+                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-300 ${
+                  isWater
                     ? 'elemental-btn-primary shadow-sm'
                     : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
@@ -144,7 +198,7 @@ export function HeroSection({
                 onClick={(e) =>
                   onToggleTheme('fire', { x: e.clientX, y: e.clientY })
                 }
-                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-300 ${
+                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-300 ${
                   isFire
                     ? 'elemental-btn-primary shadow-sm'
                     : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
@@ -153,26 +207,59 @@ export function HeroSection({
                 <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 Огонь
               </button>
-            </div>
 
-            <button
-              type="button"
-              onClick={onToggleSound}
-              aria-pressed={soundEnabled}
-              aria-label={soundEnabled ? 'Выключить звуки стихий' : 'Включить звуки стихий'}
-              className="floating-raft inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium text-[var(--ink-secondary)] whitespace-nowrap hover:text-[var(--ink-primary)]"
-            >
-              {soundEnabled ? (
-                <Volume2 className="h-4 w-4 text-[var(--accent-main)]" aria-hidden="true" />
-              ) : (
-                <VolumeX className="h-4 w-4 text-[var(--ink-muted)]" aria-hidden="true" />
-              )}
-              <span>{soundEnabled ? 'Звук вкл' : 'Звук выкл'}</span>
-            </button>
+              <button
+                type="button"
+                aria-pressed={isAir}
+                onClick={(e) =>
+                  onToggleTheme('air', { x: e.clientX, y: e.clientY })
+                }
+                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-300 ${
+                  isAir
+                    ? 'elemental-btn-primary shadow-sm'
+                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                <Wind className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                Воздух
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={isEarth}
+                onClick={(e) =>
+                  onToggleTheme('earth', { x: e.clientX, y: e.clientY })
+                }
+                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-300 ${
+                  isEarth
+                    ? 'elemental-btn-primary shadow-sm'
+                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                <Mountain className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                Земля
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={isFifth}
+                onClick={(e) =>
+                  onToggleTheme('fifth', { x: e.clientX, y: e.clientY })
+                }
+                className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap transition-all duration-300 ${
+                  isFifth
+                    ? 'elemental-btn-primary shadow-sm'
+                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                Лилу
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Right: Dominant Photorealistic Blooming Water Lily / Burning Obsidian Rose Medallion */}
+        {/* Right: Dominant Photorealistic Water Lily / Burning Obsidian Rose / Levitating Swan Feather Medallion */}
         <div className="lg:col-span-5">
           <FloatingObject
             theme={theme}
@@ -185,7 +272,15 @@ export function HeroSection({
             <div className="flex w-full items-center justify-between text-xs text-[var(--ink-muted)]">
               <span className="font-mono-tabular">14°22′N · 121°04′E</span>
               <span className="text-[var(--accent-main)]">
-                {isFire ? 'Пламенная роза кальдеры' : 'Живая кувшинка лагуны'}
+                {isFire
+                  ? 'Пламенная роза кальдеры'
+                  : isAir
+                    ? 'Парящее перо стратосферы'
+                    : isEarth
+                      ? 'Кристалл нефрита и кварца'
+                      : isFifth
+                        ? 'Лилу · Мультипаспорт'
+                        : 'Живая кувшинка лагуны'}
               </span>
             </div>
 
@@ -195,11 +290,17 @@ export function HeroSection({
               aria-label={
                 isFire
                   ? 'Вызвать всплеск пламени и искр от огненной розы'
-                  : 'Вызвать круги по воде от живой кувшинки'
+                  : isAir
+                    ? 'Поднять порыв ветра и пушинок от парящего пера'
+                    : isEarth
+                      ? 'Пробудить золотую пыльцу и резонанс нефритового кристалла'
+                      : isFifth
+                        ? 'Активировать Мультипаспорт Лилу и луч четырёх камней'
+                        : 'Вызвать круги по воде от живой кувшинки'
               }
               className="group relative my-3 flex h-60 w-60 cursor-pointer items-center justify-center rounded-full p-2 transition-transform duration-300 hover:scale-[1.03] active:scale-95 sm:h-64 sm:w-64"
             >
-              {/* Delicate rotating orbital meniscus / ember ring around photorealistic bloom */}
+              {/* Delicate rotating orbital meniscus / ember / airflow / mineral / temple prism ring */}
               <svg
                 ref={haloRingRef}
                 viewBox="0 0 260 260"
@@ -211,7 +312,7 @@ export function HeroSection({
                   cx="130"
                   cy="130"
                   r="125"
-                  stroke={isFire ? '#FF9A3C' : '#7EF7EE'}
+                  stroke={isFire ? '#FF9A3C' : isAir ? '#BBE4FF' : isEarth ? '#DCE88E' : isFifth ? '#FFD170' : '#7EF7EE'}
                   strokeOpacity="0.45"
                   strokeWidth="1.2"
                   strokeDasharray="6 8"
@@ -220,21 +321,21 @@ export function HeroSection({
                   cx="130"
                   cy="130"
                   r="116"
-                  stroke={isFire ? '#FF5E14' : '#40D6CA'}
+                  stroke={isFire ? '#FF5E14' : isAir ? '#6DBEFF' : isEarth ? '#8BC95E' : isFifth ? '#FF6E1E' : '#40D6CA'}
                   strokeOpacity="0.65"
                   strokeWidth="1"
                 />
               </svg>
 
-              {/* Cross-morphing photorealistic Water Lily <-> Volcanic Fire Rose */}
+              {/* Cross-morphing photorealistic Water Lily <-> Fire Rose <-> Swan Feather <-> Emerald Quartz <-> Leeloo Multipass */}
               <div className="relative h-full w-full overflow-hidden rounded-full border border-[var(--surface-border-hover)] shadow-[0_0_45px_-6px_var(--ambient-glow)]">
                 <img
                   src={GENERATED_MEDIA.waterLilyHero}
-                  alt={isFire ? '' : 'Цветущая белая кувшинка с каплями росы на изумрудном листе в воде'}
-                  aria-hidden={isFire}
+                  alt={isWater ? 'Цветущая белая кувшинка с каплями росы на изумрудном листе в воде' : ''}
+                  aria-hidden={!isWater}
                   referrerPolicy="no-referrer"
                   className={`absolute inset-0 h-full w-full object-cover transition-all duration-1000 ${
-                    isFire ? 'scale-110 opacity-0' : 'scale-100 opacity-100'
+                    isWater ? 'scale-100 opacity-100' : 'scale-110 opacity-0'
                   }`}
                 />
                 <img
@@ -244,6 +345,33 @@ export function HeroSection({
                   referrerPolicy="no-referrer"
                   className={`absolute inset-0 h-full w-full object-cover transition-all duration-1000 ${
                     isFire ? 'scale-100 opacity-100' : 'scale-110 opacity-0'
+                  }`}
+                />
+                <img
+                  src={GENERATED_MEDIA.airFeatherHero}
+                  alt={isAir ? 'Парящее белоснежное лебединое перо и шёлковые пушинки в воздушном вихре' : ''}
+                  aria-hidden={!isAir}
+                  referrerPolicy="no-referrer"
+                  className={`absolute inset-0 h-full w-full object-cover transition-all duration-1000 ${
+                    isAir ? 'scale-100 opacity-100' : 'scale-110 opacity-0'
+                  }`}
+                />
+                <img
+                  src={GENERATED_MEDIA.earthCrystalHero}
+                  alt={isEarth ? 'Друза природного изумрудного нефрита и янтарного кварца в бархатном мху' : ''}
+                  aria-hidden={!isEarth}
+                  referrerPolicy="no-referrer"
+                  className={`absolute inset-0 h-full w-full object-cover transition-all duration-1000 ${
+                    isEarth ? 'scale-100 opacity-100' : 'scale-110 opacity-0'
+                  }`}
+                />
+                <img
+                  src={GENERATED_MEDIA.fifthLeelooMultipass}
+                  alt={isFifth ? 'Лилу с огненно-рыжими волосами показывает Мультипаспорт' : ''}
+                  aria-hidden={!isFifth}
+                  referrerPolicy="no-referrer"
+                  className={`absolute inset-0 h-full w-full object-cover object-[74%_24%] transition-all duration-1000 ${
+                    isFifth ? 'scale-100 opacity-100' : 'scale-110 opacity-0'
                   }`}
                 />
                 <div
@@ -257,7 +385,13 @@ export function HeroSection({
               <p className="text-xs text-[var(--ink-secondary)]">
                 {isFire
                   ? 'Коснитесь пылающей розы, чтобы поднять вихрь искр и услышать треск пламени'
-                  : 'Коснитесь кувшинки, чтобы пустить круги по воде и услышать перелив лагуны'}
+                  : isAir
+                    ? 'Коснитесь парящего пера, чтобы запустить вихрь пушинок и услышать звон ветра'
+                    : isEarth
+                      ? 'Коснитесь кристалла, чтобы рассыпать золотую пыльцу и услышать отклик камня'
+                      : isFifth
+                        ? 'Коснитесь Лилу, чтобы активировать Мультипаспорт и луч четырёх камней'
+                        : 'Коснитесь кувшинки, чтобы пустить круги по воде и услышать перелив лагуны'}
               </p>
             </div>
           </FloatingObject>

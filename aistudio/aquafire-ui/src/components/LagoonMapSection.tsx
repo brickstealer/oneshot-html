@@ -11,6 +11,9 @@ export function LagoonMapSection({ theme }: { theme: ElementTheme }) {
   const [selectedId, setSelectedId] = useState<string>(LAGOON_WAYPOINTS[0].id);
   const dossierRef = useRef<HTMLDivElement | null>(null);
   const isFire = theme === 'fire';
+  const isAir = theme === 'air';
+  const isEarth = theme === 'earth';
+  const isFifth = theme === 'fifth';
 
   const activeWaypoint =
     LAGOON_WAYPOINTS.find((wp) => wp.id === selectedId) ?? LAGOON_WAYPOINTS[0];
@@ -47,7 +50,13 @@ export function LagoonMapSection({ theme }: { theme: ElementTheme }) {
         <h2 className="font-display text-balance text-3xl font-semibold leading-tight text-[var(--ink-primary)] sm:text-5xl">
           {isFire
             ? 'Четыре точки термального кольца кальдеры'
-            : 'Четыре остановки на глади экзотической лагуны'}
+            : isAir
+              ? 'Четыре высоты небесного маршрута ветров'
+              : isEarth
+                ? 'Четыре стоянки древнего лесного каньона'
+                : isFifth
+                  ? 'Четыре узла маршрута Пятого элемента'
+                  : 'Четыре остановки на глади экзотической лагуны'}
         </h2>
         <p className="mt-3 text-base leading-relaxed text-[var(--ink-secondary)]">
           Выберите любую точку на интерактивной топографической карте, чтобы изучить температурный режим, длительность ритуала и впечатления гостей.
@@ -75,7 +84,15 @@ export function LagoonMapSection({ theme }: { theme: ElementTheme }) {
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {LAGOON_WAYPOINTS.map((wp) => {
               const isSelected = wp.id === selectedId;
-              const name = isFire ? wp.fireName : wp.waterName;
+              const name = isFire
+                ? wp.fireName
+                : isAir
+                  ? wp.airName
+                  : isEarth
+                    ? wp.earthName
+                    : isFifth
+                      ? wp.fifthName
+                      : wp.waterName;
               return (
                 <button
                   key={wp.id}
@@ -120,11 +137,27 @@ export function LagoonMapSection({ theme }: { theme: ElementTheme }) {
                   data-testid="active-waypoint-title"
                   className="font-display mt-2 text-3xl font-semibold text-[var(--ink-primary)]"
                 >
-                  {isFire ? activeWaypoint.fireName : activeWaypoint.waterName}
+                  {isFire
+                    ? activeWaypoint.fireName
+                    : isAir
+                      ? activeWaypoint.airName
+                      : isEarth
+                        ? activeWaypoint.earthName
+                        : isFifth
+                          ? activeWaypoint.fifthName
+                          : activeWaypoint.waterName}
                 </h3>
 
                 <p className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                  {isFire ? activeWaypoint.fireSummary : activeWaypoint.waterSummary}
+                  {isFire
+                    ? activeWaypoint.fireSummary
+                    : isAir
+                      ? activeWaypoint.airSummary
+                      : isEarth
+                        ? activeWaypoint.earthSummary
+                        : isFifth
+                          ? activeWaypoint.fifthSummary
+                          : activeWaypoint.waterSummary}
                 </p>
 
                 {/* Quantitative metrics grid */}
@@ -132,7 +165,15 @@ export function LagoonMapSection({ theme }: { theme: ElementTheme }) {
                   <div>
                     <dt className="text-xs text-[var(--ink-muted)]">Температура среды</dt>
                     <dd className="font-mono-tabular mt-1 text-lg font-medium text-[var(--accent-main)]">
-                      {isFire ? activeWaypoint.fireTemp : activeWaypoint.waterTemp}
+                      {isFire
+                        ? activeWaypoint.fireTemp
+                        : isAir
+                          ? activeWaypoint.airTemp
+                          : isEarth
+                            ? activeWaypoint.earthTemp
+                            : isFifth
+                              ? activeWaypoint.fifthTemp
+                              : activeWaypoint.waterTemp}
                     </dd>
                   </div>
                   <div>
@@ -144,7 +185,15 @@ export function LagoonMapSection({ theme }: { theme: ElementTheme }) {
                   <div className="col-span-2">
                     <dt className="text-xs text-[var(--ink-muted)]">Параметры точки</dt>
                     <dd className="font-mono-tabular mt-1 text-xs text-[var(--ink-secondary)]">
-                      {isFire ? activeWaypoint.fireDepthOrHeat : activeWaypoint.depthOrHeat}
+                      {isFire
+                        ? activeWaypoint.fireDepthOrHeat
+                        : isAir
+                          ? activeWaypoint.airDepthOrHeat
+                          : isEarth
+                            ? activeWaypoint.earthDepthOrHeat
+                            : isFifth
+                              ? activeWaypoint.fifthDepthOrHeat
+                              : activeWaypoint.depthOrHeat}
                     </dd>
                   </div>
                 </dl>

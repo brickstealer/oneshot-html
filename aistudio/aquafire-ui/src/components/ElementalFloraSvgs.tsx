@@ -10,16 +10,28 @@ const BASE_URL = import.meta.env.BASE_URL ?? '/';
 export const GENERATED_MEDIA = {
   waterBackdrop: `${BASE_URL}src/assets/images/water_lagoon_surface_1796308848162.jpg`,
   fireBackdrop: `${BASE_URL}src/assets/images/fire_magma_caldera_1796308864973.jpg`,
+  airBackdrop: `${BASE_URL}src/assets/images/air_sky_clouds_backdrop_1796376137368.jpg`,
+  earthBackdrop: `${BASE_URL}src/assets/images/earth_forest_canyon_1796380881171.jpg`,
+  fifthBackdrop: `${BASE_URL}src/assets/images/fifth_temple_sanctuary_1796388068627.jpg`,
   waterLilyHero: `${BASE_URL}src/assets/images/water_sculpture_lily_1796308846899.jpg`,
   fireRoseHero: `${BASE_URL}src/assets/images/fire_sculpture_rose_1796308840606.jpg`,
+  airFeatherHero: `${BASE_URL}src/assets/images/air_sculpture_feather_1796376139094.jpg`,
+  earthCrystalHero: `${BASE_URL}src/assets/images/earth_sculpture_crystal_1796380881012.jpg`,
+  fifthSacredStones: `${BASE_URL}src/assets/images/fifth_sacred_stones_1796388067548.jpg`,
+  fifthLeelooMultipass: `${BASE_URL}assets/aistudio/image_ffa1dc85.png`,
+  fifthLeelooTemple: `${BASE_URL}assets/aistudio/image_3d4ca341.png`,
+  fifthLeelooCrew: `${BASE_URL}assets/aistudio/image_989381e5.png`,
   waterAmphora: `${BASE_URL}src/assets/images/water_amphora_flora_1796308865002.jpg`,
   fireBrazier: `${BASE_URL}src/assets/images/fire_brazier_obsidian_1796308893560.jpg`,
+  airAeolianVessel: `${BASE_URL}src/assets/images/air_aeolian_vessel_1796376138851.jpg`,
+  earthMonolithVessel: `${BASE_URL}src/assets/images/earth_terracotta_monolith_1796380882381.jpg`,
 } as const;
 
 /**
  * Per-card organic elemental frame:
  * - Water: realistic glistening water droplets, floating emerald lily pad corner, and gently swaying underwater seaweed fronds.
- * - Fire: glowing molten rim aura, organic heat-shimmer ember flare, and subtle charred volcanic accent outside text zones.
+ * - Fire: glowing molten rim aura and ember glint (WebGL flames lick directly off card rims).
+ * - Air: pearlescent aerodynamic slipstream rim glow & shimmering ice-crystal highlights.
  */
 export function CardFloraFrame({
   theme,
@@ -30,10 +42,13 @@ export function CardFloraFrame({
 }) {
   const swayRef = useRef<SVGSVGElement | null>(null);
   const isFire = theme === 'fire';
+  const isAir = theme === 'air';
+  const isEarth = theme === 'earth';
+  const isFifth = theme === 'fifth';
 
   useEffect(() => {
     const el = swayRef.current;
-    if (!el || variant !== 'full') return;
+    if (!el || variant !== 'full' || isFire || isAir || isEarth || isFifth) return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,10 +56,10 @@ export function CardFloraFrame({
 
     const ctx = gsap.context(() => {
       gsap.to(el, {
-        rotation: isFire ? 2.8 : 4.5,
-        skewX: isFire ? -2.2 : 2.0,
+        rotation: 4.5,
+        skewX: 2.0,
         transformOrigin: 'bottom left',
-        duration: isFire ? 1.5 : 3.8,
+        duration: 3.8,
         repeat: -1,
         yoyo: true,
         ease: 'sine.inOut',
@@ -52,7 +67,7 @@ export function CardFloraFrame({
     }, el);
 
     return () => ctx.revert();
-  }, [isFire, variant]);
+  }, [isFire, isAir, isEarth, isFifth, variant]);
 
   if (variant === 'none') return null;
 
@@ -66,6 +81,51 @@ export function CardFloraFrame({
             aria-hidden="true"
             className="pointer-events-none absolute right-5 top-2.5 z-20 h-1.5 w-1.5 rounded-full bg-[#ffe6a8] shadow-[0_0_10px_#ff781c]"
           />
+        </>
+      ) : isAir ? (
+        <>
+          {/* Silvery pearlescent levitation rim — laminar airflow slips smoothly over cards via RealisticAirLayer */}
+          <span className="air-rim-breeze" aria-hidden="true" />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-5 top-2.5 z-20 h-1.5 w-1.5 rounded-full bg-[#eef8ff] shadow-[0_0_12px_#8fd3ff]"
+          />
+          {variant === 'full' && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-6 bottom-2.5 z-20 h-1 w-1 rounded-full bg-[#cdeaff] shadow-[0_0_10px_#8fd3ff]"
+            />
+          )}
+        </>
+      ) : isEarth ? (
+        <>
+          {/* Sunlit emerald-moss & amber mineral rim — golden quartz glints shimmer along edges via RealisticEarthLayer */}
+          <span className="earth-rim-moss" aria-hidden="true" />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-5 top-2.5 z-20 h-1.5 w-1.5 rounded-full bg-[#f4f2a8] shadow-[0_0_10px_#c8d96f]"
+          />
+          {variant === 'full' && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-6 bottom-2.5 z-20 h-1.5 w-1.5 rounded-full bg-[#9ce072] shadow-[0_0_10px_#68b84e]"
+            />
+          )}
+        </>
+      ) : isFifth ? (
+        <>
+          {/* Radiant temple sandstone-gold & Leeloo tangerine prism rim */}
+          <span className="fifth-rim-prism" aria-hidden="true" />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-5 top-2.5 z-20 h-1.5 w-1.5 rounded-full bg-[#fff5d4] shadow-[0_0_12px_#ffd170]"
+          />
+          {variant === 'full' && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-6 bottom-2.5 z-20 h-1.5 w-1.5 rounded-full bg-[#ff8830] shadow-[0_0_12px_#ff6e1e]"
+            />
+          )}
         </>
       ) : (
         <>
@@ -152,16 +212,18 @@ export function CardFloraFrame({
 }
 
 /**
- * Full-viewport peripheral aquatic vegetation (swaying seaweed stems & lily clusters)
- * morphing into volcanic charred basalt crags, curling flames, and smoke tendrils in Fire mode.
+ * Full-viewport peripheral aquatic vegetation (swaying seaweed stems) in Water mode.
+ * Fire and Air modes use dedicated real-time WebGL atmospheric shaders (`RealisticFireLayer` / `RealisticAirLayer`)
+ * instead of flat vector overlays.
  */
 export function ViewportFloraFrame({ theme }: { theme: ElementTheme }) {
   const frameRef = useRef<HTMLDivElement | null>(null);
   const leftRef = useRef<SVGSVGElement | null>(null);
   const rightRef = useRef<SVGSVGElement | null>(null);
-  const isFire = theme === 'fire';
+  const isWater = theme === 'water';
 
   useEffect(() => {
+    if (!isWater) return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -170,9 +232,9 @@ export function ViewportFloraFrame({ theme }: { theme: ElementTheme }) {
     const ctx = gsap.context(() => {
       if (leftRef.current) {
         gsap.to(leftRef.current, {
-          rotation: isFire ? 2.5 : 4.2,
+          rotation: 4.2,
           transformOrigin: 'bottom left',
-          duration: isFire ? 1.8 : 4.6,
+          duration: 4.6,
           repeat: -1,
           yoyo: true,
           ease: 'sine.inOut',
@@ -180,9 +242,9 @@ export function ViewportFloraFrame({ theme }: { theme: ElementTheme }) {
       }
       if (rightRef.current) {
         gsap.to(rightRef.current, {
-          rotation: isFire ? -2.8 : -4.5,
+          rotation: -4.5,
           transformOrigin: 'bottom right',
-          duration: isFire ? 1.6 : 5.1,
+          duration: 5.1,
           repeat: -1,
           yoyo: true,
           ease: 'sine.inOut',
@@ -208,11 +270,9 @@ export function ViewportFloraFrame({ theme }: { theme: ElementTheme }) {
     });
 
     return () => ctx.revert();
-  }, [isFire]);
+  }, [isWater]);
 
-  // In Fire mode, RealisticFireLayer WebGL shader renders authentic turbulent flames framing the viewport —
-  // never draw flat orange vector triangles.
-  if (isFire) return null;
+  if (!isWater) return null;
 
   return (
     <div
@@ -301,8 +361,8 @@ export function ViewportFloraFrame({ theme }: { theme: ElementTheme }) {
 
 /**
  * Rich elemental visual panel for each of the 4 sanctuary cards:
- * Combines our photorealistic generated photography (mossy pouring amphora, sunlit lagoon, molten obsidian brazier, lava caldera)
- * with lush custom painterly elemental SVGs so every single card feels physically built from water flora or blazing fire!
+ * Crossfades smoothly across Water, Fire, and Air photorealistic photography
+ * with delicate optical accents tailored to each element.
  */
 export function ElementalCardVisual({
   kind,
@@ -311,52 +371,98 @@ export function ElementalCardVisual({
   kind: 'pavilion' | 'grotto' | 'rotunda' | 'pier';
   theme: ElementTheme;
 }) {
+  const isWater = theme === 'water';
   const isFire = theme === 'fire';
+  const isAir = theme === 'air';
+  const isEarth = theme === 'earth';
+  const isFifth = theme === 'fifth';
 
   const mediaMap: Record<
     'pavilion' | 'grotto' | 'rotunda' | 'pier',
     {
       waterSrc: string;
       fireSrc: string;
+      airSrc: string;
+      earthSrc: string;
+      fifthSrc: string;
       waterAlt: string;
       fireAlt: string;
+      airAlt: string;
+      earthAlt: string;
+      fifthAlt: string;
       objectPosition: string;
+      fifthObjectPosition: string;
       extraScale?: string;
     }
   > = {
     pavilion: {
       waterSrc: GENERATED_MEDIA.waterAmphora,
       fireSrc: GENERATED_MEDIA.fireBrazier,
+      airSrc: GENERATED_MEDIA.airAeolianVessel,
+      earthSrc: GENERATED_MEDIA.earthMonolithVessel,
+      fifthSrc: GENERATED_MEDIA.fifthLeelooTemple,
       waterAlt: 'Мшистый глиняный кувшин в прозрачном водоёме среди водорослей и бликов воды',
       fireAlt: 'Вулканическая обсидиановая амфора с переливающейся лавой и живым пламенем',
+      airAlt: 'Резная алебастровая амфора ветра с парящими стеклянными эоловыми кольцами над облаками',
+      earthAlt: 'Резная терракотово-базальтовая амфора на мшистых сланцевых монолитах в лучах лесного солнца',
+      fifthAlt: 'Лилу в белом термальном костюме внутри золотой камеры возрождения древнего храма',
       objectPosition: 'object-center',
+      fifthObjectPosition: 'object-[50%_24%]',
     },
     grotto: {
       waterSrc: GENERATED_MEDIA.waterBackdrop,
       fireSrc: GENERATED_MEDIA.fireBrazier,
+      airSrc: GENERATED_MEDIA.airBackdrop,
+      earthSrc: GENERATED_MEDIA.earthBackdrop,
+      fifthSrc: GENERATED_MEDIA.fifthLeelooMultipass,
       waterAlt: 'Подводные нефритовые водоросли, речные камни и солнечная каустика на дне лагуны',
       fireAlt: 'Раскалённый базальтовый очаг с потоками магмы и искрами',
-      objectPosition: isFire ? 'object-bottom' : 'object-left-bottom',
+      airAlt: 'Высокогорное море серебристых кучевых облаков в прохладных лучах рассветного солнца',
+      earthAlt: 'Древние изумрудные мхи, папоротники и базальтовые террасы в утреннем тумане каньона',
+      fifthAlt: 'Лилу и Корбен Даллас предъявляют легендарный Мультипаспорт на терминале космопорта',
+      objectPosition: isFire
+        ? 'object-bottom'
+        : isAir
+          ? 'object-center'
+          : isEarth
+            ? 'object-bottom'
+            : 'object-left-bottom',
+      fifthObjectPosition: 'object-[52%_20%]',
       extraScale: 'scale-110',
     },
     rotunda: {
       waterSrc: GENERATED_MEDIA.waterLilyHero,
       fireSrc: GENERATED_MEDIA.fireRoseHero,
+      airSrc: GENERATED_MEDIA.airFeatherHero,
+      earthSrc: GENERATED_MEDIA.earthCrystalHero,
+      fifthSrc: GENERATED_MEDIA.fifthSacredStones,
       waterAlt: 'Цветущая белая кувшинка с каплями росы и тихой рябью по воде',
       fireAlt: 'Пылающая вулканическая роза из раскалённого обсидиана в живом огне',
+      airAlt: 'Парящее белоснежное перо и шёлковые пушинки одуванчика внутри прозрачного вихря воздуха',
+      earthAlt: 'Друза природного изумрудного нефрита и золотого кварца на влажном бархатном мху',
+      fifthAlt: 'Четыре священных камня стихий, сводящие лучи Воды, Огня, Воздуха и Земли в единую сферу света',
       objectPosition: 'object-center',
+      fifthObjectPosition: 'object-center',
     },
     pier: {
       waterSrc: GENERATED_MEDIA.waterBackdrop,
       fireSrc: GENERATED_MEDIA.fireBackdrop,
+      airSrc: GENERATED_MEDIA.airBackdrop,
+      earthSrc: GENERATED_MEDIA.earthBackdrop,
+      fifthSrc: GENERATED_MEDIA.fifthLeelooCrew,
       waterAlt: 'Кристальная лагуна с солнечной каустикой, кувшинками и подводными водорослями',
       fireAlt: 'Раскалённая вулканическая кальдера с реками лавы, пламенем и дымом',
-      objectPosition: 'object-center',
+      airAlt: 'Бескрайняя стратосферная панорама над облачным морем и сияющими вершинами',
+      earthAlt: 'Величественный лесной каньон с вековыми кедрами, мшистыми ступенями и золотыми лучами рассвета',
+      fifthAlt: 'Лилу, Корбен Даллас и священник Вито Корнелиус в каюте космического лайнера',
+      objectPosition: isAir || isEarth ? 'object-top' : 'object-center',
+      fifthObjectPosition: 'object-[46%_18%]',
     },
   };
 
   const config = mediaMap[kind];
-  const altText = isFire ? config.fireAlt : config.waterAlt;
+  const showOpticalOverlay =
+    kind === 'rotunda' || (kind === 'grotto' && !isFifth);
 
   return (
     <div className="relative h-44 w-full overflow-hidden rounded-xl border border-[var(--surface-border)] bg-black/35">
@@ -366,26 +472,53 @@ export function ElementalCardVisual({
       >
         <img
           src={config.waterSrc}
-          alt={isFire ? '' : altText}
-          aria-hidden={isFire}
+          alt={isWater ? config.waterAlt : ''}
+          aria-hidden={!isWater}
           referrerPolicy="no-referrer"
           className={`absolute inset-0 h-full w-full object-cover ${config.objectPosition} transition-all duration-1000 ${
-            isFire ? 'scale-110 opacity-0' : `${config.extraScale ?? 'scale-100'} opacity-100`
+            isWater ? `${config.extraScale ?? 'scale-100'} opacity-100` : 'scale-110 opacity-0'
           }`}
         />
         <img
           src={config.fireSrc}
-          alt={isFire ? altText : ''}
+          alt={isFire ? config.fireAlt : ''}
           aria-hidden={!isFire}
           referrerPolicy="no-referrer"
           className={`absolute inset-0 h-full w-full object-cover ${config.objectPosition} transition-all duration-1000 ${
             isFire ? `${config.extraScale ?? 'scale-100'} opacity-100` : 'scale-110 opacity-0'
           }`}
         />
+        <img
+          src={config.airSrc}
+          alt={isAir ? config.airAlt : ''}
+          aria-hidden={!isAir}
+          referrerPolicy="no-referrer"
+          className={`absolute inset-0 h-full w-full object-cover ${config.objectPosition} transition-all duration-1000 ${
+            isAir ? `${config.extraScale ?? 'scale-100'} opacity-100` : 'scale-110 opacity-0'
+          }`}
+        />
+        <img
+          src={config.earthSrc}
+          alt={isEarth ? config.earthAlt : ''}
+          aria-hidden={!isEarth}
+          referrerPolicy="no-referrer"
+          className={`absolute inset-0 h-full w-full object-cover ${config.objectPosition} transition-all duration-1000 ${
+            isEarth ? `${config.extraScale ?? 'scale-100'} opacity-100` : 'scale-110 opacity-0'
+          }`}
+        />
+        <img
+          src={config.fifthSrc}
+          alt={isFifth ? config.fifthAlt : ''}
+          aria-hidden={!isFifth}
+          referrerPolicy="no-referrer"
+          className={`absolute inset-0 h-full w-full object-cover ${config.fifthObjectPosition} transition-all duration-1000 ${
+            isFifth ? 'scale-100 opacity-100' : 'scale-110 opacity-0'
+          }`}
+        />
       </div>
 
-      {/* Delicate optical caustic/ripple rings overlay on grotto & rotunda */}
-      {(kind === 'grotto' || kind === 'rotunda') && (
+      {/* Delicate optical caustic/ripple/airflow/mineral/prism accents */}
+      {showOpticalOverlay && (
         <svg
           viewBox="0 0 360 176"
           fill="none"
@@ -396,6 +529,50 @@ export function ElementalCardVisual({
             <>
               <circle cx="180" cy="88" r="64" stroke="#FF9B42" strokeOpacity="0.32" strokeWidth="1" strokeDasharray="6 6" />
               <circle cx="180" cy="88" r="42" stroke="#FFE09C" strokeOpacity="0.4" strokeWidth="0.9" />
+            </>
+          ) : isAir ? (
+            <>
+              <path
+                d="M20 112 C110 74 220 132 340 62"
+                stroke="#D8F2FF"
+                strokeOpacity="0.42"
+                strokeWidth="1.1"
+                strokeLinecap="round"
+              />
+              <path
+                d="M42 138 C145 104 236 144 332 94"
+                stroke="#8FD3FF"
+                strokeOpacity="0.32"
+                strokeWidth="0.9"
+                strokeDasharray="6 6"
+                strokeLinecap="round"
+              />
+            </>
+          ) : isEarth ? (
+            <>
+              <polygon
+                points="180,32 230,66 218,128 142,128 130,66"
+                stroke="#E2E58E"
+                strokeOpacity="0.36"
+                strokeWidth="1"
+              />
+              <polygon
+                points="180,48 212,72 204,114 156,114 148,72"
+                stroke="#9ED678"
+                strokeOpacity="0.34"
+                strokeWidth="0.9"
+                strokeDasharray="5 5"
+              />
+            </>
+          ) : isFifth ? (
+            <>
+              <circle cx="180" cy="88" r="58" stroke="#FFD170" strokeOpacity="0.36" strokeWidth="1" strokeDasharray="4 6" />
+              <polygon
+                points="180,26 226,88 180,150 134,88"
+                stroke="#FFF0C4"
+                strokeOpacity="0.4"
+                strokeWidth="0.95"
+              />
             </>
           ) : (
             <>

@@ -29,6 +29,9 @@ export function PavilionGridSection({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
   const isFire = theme === 'fire';
+  const isAir = theme === 'air';
+  const isEarth = theme === 'earth';
+  const isFifth = theme === 'fifth';
 
   const visiblePavilions =
     activeFilter === 'all'
@@ -121,12 +124,24 @@ export function PavilionGridSection({
           <h2 className="font-display text-balance text-3xl font-semibold leading-tight text-[var(--ink-primary)] sm:text-5xl">
             {isFire
               ? 'Объекты, парящие над жаром кальдеры'
-              : 'Павильоны, свободно дрейфующие на воде'}
+              : isAir
+                ? 'Террасы, левитирующие в потоках ветра'
+                : isEarth
+                  ? 'Монолиты, вросшие в древний лесной каньон'
+                  : isFifth
+                    ? 'Чертоги Храма и путь Пятого элемента'
+                    : 'Павильоны, свободно дрейфующие на воде'}
           </h2>
           <p className="mt-3 text-base leading-relaxed text-[var(--ink-secondary)]">
             {isFire
               ? 'Каждый остров спроектирован из тёмного вулканического камня и реагирует на восходящие потоки тёплого воздуха.'
-              : 'Наведите курсор или коснитесь любого объекта — каждый павильон отзывается мягким покачиванием, световыми бликами и кругами по воде.'}
+              : isAir
+                ? 'Каждый павильон обтекаем чистыми воздушными струями над морем облаков и мягко отзывается невесомым креном на прикосновение.'
+                : isEarth
+                  ? 'Каждая терраса высечена из тёмного сланца и базальта, укрыта живым бархатным мхом и отзывается глубоким каменным резонансом.'
+                  : isFifth
+                    ? 'От камеры возрождения и терминала Мультипаспорта до алтаря четырёх камней — каждый чертог парит в золотом луче гармонии стихий.'
+                    : 'Наведите курсор или коснитесь любого объекта — каждый павильон отзывается мягким покачиванием, световыми бликами и кругами по воде.'}
           </p>
         </div>
 
@@ -174,10 +189,42 @@ export function PavilionGridSection({
                   : 'md:col-span-6';
 
           const isExpanded = expandedId === item.id;
-          const title = isFire ? item.fireTitle : item.waterTitle;
-          const subtitle = isFire ? item.fireSubtitle : item.waterSubtitle;
-          const description = isFire ? item.fireDescription : item.waterDescription;
-          const metric = isFire ? item.fireMetric : item.waterMetric;
+          const title = isFire
+            ? item.fireTitle
+            : isAir
+              ? item.airTitle
+              : isEarth
+                ? item.earthTitle
+                : isFifth
+                  ? item.fifthTitle
+                  : item.waterTitle;
+          const subtitle = isFire
+            ? item.fireSubtitle
+            : isAir
+              ? item.airSubtitle
+              : isEarth
+                ? item.earthSubtitle
+                : isFifth
+                  ? item.fifthSubtitle
+                  : item.waterSubtitle;
+          const description = isFire
+            ? item.fireDescription
+            : isAir
+              ? item.airDescription
+              : isEarth
+                ? item.earthDescription
+                : isFifth
+                  ? item.fifthDescription
+                  : item.waterDescription;
+          const metric = isFire
+            ? item.fireMetric
+            : isAir
+              ? item.airMetric
+              : isEarth
+                ? item.earthMetric
+                : isFifth
+                  ? item.fifthMetric
+                  : item.waterMetric;
 
           // Alternating depth planes so adjacent cards glide at subtly different parallax speeds
           const parallaxDepth = idx % 2 === 0 ? 0.42 : 0.92;
@@ -233,7 +280,13 @@ export function PavilionGridSection({
                           </strong>
                           {isFire
                             ? 'Термостойкий базальтовый каркас, естественная конвекционная вытяжка дыма, мягкая подсветка пола и индивидуальный температурный контур.'
-                            : 'Стабилизированные кедровые понтоны с гашением резкой волны, подводные оптические отражатели каустики и бесшумная фильтрация родниковой воды.'}
+                            : isAir
+                              ? 'Аэродинамическая титаново-стеклянная консоль, эоловые акустические мембраны и система естественной озоновой циркуляции воздуха.'
+                              : isEarth
+                                ? 'Монолитные плиты тёсаного сланца, геотермальный прогрев основания, природный капиллярный полив живых мхов и кварцевая акустика.'
+                                : isFifth
+                                  ? 'Резной песчаник с гравировкой четырёх стихий, антигравитационная стабилизация контура, оптический сканер Мультипаспорта и гармонический излучатель света.'
+                                  : 'Стабилизированные кедровые понтоны с гашением резкой волны, подводные оптические отражатели каустики и бесшумная фильтрация родниковой воды.'}
                         </p>
                       </div>
                     )}
