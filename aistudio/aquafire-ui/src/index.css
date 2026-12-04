@@ -1,0 +1,224 @@
+@import "tailwindcss";
+
+:root {
+  /* Core Aquatic Lagoon Palette (GSAP animates these custom properties smoothly to Fire) */
+  --bg-abyss: #021219;
+  --bg-mid: #052633;
+  --bg-shallow: #0a4252;
+  --surface-bg: rgba(5, 34, 46, 0.64);
+  --surface-bg-strong: rgba(4, 28, 39, 0.8);
+  --surface-border: rgba(132, 242, 236, 0.34);
+  --surface-border-hover: rgba(180, 255, 250, 0.66);
+  --ink-primary: #f2fffd;
+  --ink-secondary: #bce2e3;
+  --ink-muted: #84b8bc;
+  --accent-main: #42e0d4;
+  --accent-deep: #084d59;
+  --accent-ink: #021a21;
+  --glint-core: rgba(206, 255, 252, 0.42);
+  --glint-edge: rgba(66, 224, 212, 0.22);
+  --halo-shadow: rgba(1, 14, 20, 0.65);
+  --ambient-glow: rgba(66, 224, 212, 0.24);
+  --btn-grad-top: #7ef7ee;
+  --btn-grad-bottom: #18a9a6;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-abyss);
+  color: var(--ink-primary);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-color: var(--bg-abyss);
+  color: var(--ink-primary);
+}
+
+.font-display {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.font-mono-tabular {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+  /* Floating elemental island: wet refractive water-glass in Water mode, charred molten basalt in Fire mode */
+  .floating-raft {
+    position: relative;
+    background: linear-gradient(
+      152deg,
+      var(--surface-bg-strong) 0%,
+      var(--surface-bg) 100%
+    );
+    border: 1px solid var(--surface-border);
+    box-shadow:
+      0 26px 56px -18px var(--halo-shadow),
+      0 0 46px -4px var(--ambient-glow),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.3),
+      inset 0 -2px 22px 0 var(--glint-edge);
+    backdrop-filter: blur(14px) saturate(1.22);
+    -webkit-backdrop-filter: blur(14px) saturate(1.22);
+    transform-style: preserve-3d;
+    will-change: transform;
+    transition: border-color 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 300ms ease;
+  }
+
+  .floating-raft:hover {
+    border-color: var(--surface-border-hover);
+  }
+
+  /* Liquid caustic / molten heat shimmer flowing softly across the inside of every floating block */
+  .floating-glint {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0.92;
+    background:
+      radial-gradient(
+        380px circle at var(--glint-x, 28%) var(--glint-y, 18%),
+        var(--glint-core) 0%,
+        var(--glint-edge) 40%,
+        transparent 74%
+      ),
+      radial-gradient(
+        240px circle at 84% 92%,
+        var(--glint-edge) 0%,
+        transparent 68%
+      );
+    transition: opacity 260ms ease;
+  }
+
+  /* Elemental Primary Button: glistening water droplet meniscus (Water) / molten forged ember (Fire) */
+  .elemental-btn-primary {
+    background: linear-gradient(180deg, var(--btn-grad-top) 0%, var(--btn-grad-bottom) 100%);
+    color: var(--accent-ink);
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    box-shadow:
+      0 14px 32px -8px var(--ambient-glow),
+      0 0 22px -2px var(--ambient-glow),
+      inset 0 2px 3px rgba(255, 255, 255, 0.65),
+      inset 0 -3px 8px rgba(0, 0, 0, 0.24);
+  }
+
+  .elemental-btn-primary::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 10%;
+    right: 10%;
+    height: 38%;
+    border-radius: 999px;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.56) 0%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    pointer-events: none;
+  }
+
+  /* Realistic specular water droplets beaded along card rims in Water mode */
+  .water-droplet-bead {
+    pointer-events: none;
+    border-radius: 9999px;
+    background: radial-gradient(
+      circle at 32% 28%,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(176, 252, 248, 0.58) 28%,
+      rgba(22, 138, 148, 0.34) 68%,
+      rgba(2, 26, 36, 0.65) 100%
+    );
+    box-shadow:
+      0 3px 6px rgba(1, 14, 22, 0.55),
+      inset -1px -1px 2px rgba(176, 255, 250, 0.65);
+  }
+
+  /* Glowing molten fissure aura along card edges in Fire mode */
+  .fire-rim-ember {
+    pointer-events: none;
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    box-shadow:
+      0 0 24px -2px rgba(255, 102, 20, 0.55),
+      inset 0 0 18px 0 rgba(255, 128, 36, 0.32);
+    animation: kairoa-ember-flicker 2.4s ease-in-out infinite alternate;
+  }
+}
+
+/* Soft ambient shimmer sweep on top edge of floating surfaces */
+.floating-rim-sheen {
+  pointer-events: none;
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    115deg,
+    transparent 18%,
+    var(--glint-edge) 46%,
+    rgba(255, 255, 255, 0.32) 52%,
+    var(--glint-edge) 58%,
+    transparent 82%
+  );
+  background-size: 240% 240%;
+  animation: kairoa-sheen-drift 8.5s ease-in-out infinite;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+  padding: 1px;
+}
+
+@keyframes kairoa-sheen-drift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes kairoa-ember-flicker {
+  0% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.82;
+  }
+}
+
+/* Subtle thermal heat shimmer applied strictly to decorative fire elements */
+.fire-heat-haze {
+  filter: url(#kairoa-heat-haze);
+}
+
+/* Accessible focus rings */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent-main);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-rim-sheen,
+  .fire-rim-ember {
+    animation: none;
+  }
+  .fire-heat-haze {
+    filter: none;
+  }
+}
