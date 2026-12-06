@@ -31,8 +31,10 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Enable Corepack (pnpm / yarn)
-        run: corepack enable
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -46,6 +48,7 @@ jobs:
             ~/.npm
             ~/.bun/install/cache
             ~/.cache/pnpm
+            ~/.local/share/pnpm/store
             ~/.yarn
           key: ${{ runner.os }}-pkg-cache-${{ hashFiles('**/package-lock.json', '**/bun.lock', '**/bun.lockb', '**/pnpm-lock.yaml', '**/yarn.lock') }}
           restore-keys: |

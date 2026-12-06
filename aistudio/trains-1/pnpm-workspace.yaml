@@ -1,0 +1,5 @@
+allowBuilds:
+  '@google/genai': false
+  '@tailwindcss/oxide': true
+  protobufjs: false
+  re2: false
